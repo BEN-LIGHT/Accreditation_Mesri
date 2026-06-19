@@ -1,0 +1,34 @@
+/* Charge la police Inter depuis Google Fonts (préchargée par <link> côté HTML). */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    /* Lissage typographique (rendu plus net sur écran). */
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    @apply bg-sable-50 text-encre font-sans;
+  }
+
+  h1, h2, h3, h4 {
+    @apply font-display tracking-tight;
+  }
+
+  /* Focus accessible (clavier) cohérent partout. */
+  *:focus-visible {
+    @apply outline-none ring-2 ring-burkina-vert ring-offset-2 ring-offset-sable-50;
+  }
+}
+
+@layer components {
+  /* Liseré tricolore : 3 px d'épaisseur, à placer sous l'en-tête. */
+  .liseree-tricolore {
+    @apply h-1 w-full bg-liseree-burkina;
+  }
+}

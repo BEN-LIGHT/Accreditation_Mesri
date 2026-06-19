@@ -1,0 +1,120 @@
+# =====================================================================
+# Profil 'dev' : démarrage local depuis IntelliJ ou ligne de commande.
+#
+# Identique au profil 'test' mais isolé pour clarté :
+#   - H2 en mémoire (mode PostgreSQL)
+#   - Flyway applique le schéma
+#   - Hibernate en 'none' (pas de validation pour contourner le bug
+#     Hibernate 5.4 + H2 1.4 sur l'introspection des séquences)
+#   - Spring Mail configuré sur localhost:1025 (MailHog en docker, sinon
+#     l'envoi échoue silencieusement — c'est attrapé par EmailService)
+# =====================================================================
+
+server:
+  port: 8083
+  servlet:
+    context-path: /service/api/dgri
+    session.cookie.http-only: true
+
+spring:
+  jpa:
+    show-sql: false
+    hibernate:
+      ddl-auto: none
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQL95Dialect
+        temp.use_jdbc_metadata_defaults: false
+        default_schema: public
+
+  datasource:
+    url: jdbc:h2:mem:devdb;MODE=PostgreSQL;DB_CLOSE_DELAY=-1
+    driver-class-name: org.h2.Driver
+    username: sa
+    password:
+
+  # Active la console web H2 (utile en dev pour parcourir les tables).
+  # Accessible sur http://localhost:8083/service/api/dgri/h2-console
+  h2:
+    console:
+      enabled: true
+      path: /h2-console
+
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    baseline-on-migrate: true
+
+  # =================================================================
+  # Configuration SMTP.
+  # Par défaut → MailHog local (localhost:1025) : pratique en dev.
+  # Pour passer en Gmail réel, exporter ces variables d'environnement
+  # AVANT de lancer Spring Boot (jamais commiter ces valeurs !) :
+  #
+  #   export MAIL_HOST=smtp.gmail.com
+  #   export MAIL_PORT=587
+  #   export MAIL_USERNAME=ton.adresse@gmail.com
+  #   export MAIL_PASSWORD=xxxx-xxxx-xxxx-xxxx   # mot de passe d'application Google
+  #   export MAIL_FROM=ton.adresse@gmail.com
+  #   export MAIL_SMTP_AUTH=true
+  #   export MAIL_SMTP_STARTTLS=true
+  #
+  # Le mot de passe d'application se génère sur :
+  #   https://myaccount.google.com/apppasswords
+  # (la double-authentification doit être activée sur le compte).
+  # =================================================================
+  mail:
+    host: ${MAIL_HOST:localhost}
+    port: ${MAIL_PORT:1025}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    properties:
+      mail:
+        smtp:
+          auth: ${MAIL_SMTP_AUTH:false}
+          starttls:
+            enable: ${MAIL_SMTP_STARTTLS:false}
+          connectiontimeout: 5000
+          timeout: 5000
+          writetimeout: 5000
+
+# Adresse "From" utilisée par EmailService (déjà lue par @Value).
+app:
+  mail:
+    from: ${MAIL_FROM:noreply@mesri.gov.bf}
+    # Boîte des agents instructeurs DGRI : destinataire des notifications
+    # internes (nouvelle soumission, compléments renvoyés).
+    dgri: ${MAIL_DGRI:agents-dgri@mesri.gov.bf}
+
+# Stockage des pièces téléversées (relatif au répertoire de travail).
+file:
+  upload:
+    base-dir: accreditations/uploads
+
+# =====================================================================
+# Intégration de l'agrégateur de paiement Faso Arzéka.
+#
+# enabled=false (défaut)  -> client SIMULÉ en mémoire (FasoArzekaMockClient).
+# enabled=true            -> vrai client HTTP (FasoArzekaHttpClient).
+#
+# SÉCURITÉ : la clé et le secret NE SONT JAMAIS écrits en dur ni commités.
+# Ils proviennent exclusivement des variables d'environnement ci-dessous.
+# Pour activer le vrai paiement en local :
+#   export FASOARZEKA_ENABLED=true
+#   export FASOARZEKA_BASE_URL=https://api.fasoarzeka.bf
+#   export FASOARZEKA_MERCHANT_ID=xxxxxxxx
+#   export FASOARZEKA_API_KEY=xxxxxxxx
+#   export FASOARZEKA_API_SECRET=xxxxxxxx
+# =====================================================================
+fasoarzeka:
+  enabled: ${FASOARZEKA_ENABLED:false}
+  base-url: ${FASOARZEKA_BASE_URL:https://sandbox.fasoarzeka.bf}
+  merchant-id: ${FASOARZEKA_MERCHANT_ID:}
+  api-key: ${FASOARZEKA_API_KEY:}
+  api-secret: ${FASOARZEKA_API_SECRET:}
+  # URL serveur-à-serveur que Faso Arzéka appelle pour confirmer le paiement.
+  callback-url: ${FASOARZEKA_CALLBACK_URL:http://localhost:8083/service/api/dgri/dgri-accreditations/paiements/callback}
+  # URL frontend vers laquelle le promoteur est renvoyé après paiement.
+  return-url: ${FASOARZEKA_RETURN_URL:http://localhost:5173/paiement/retour}
+  connect-timeout-ms: ${FASOARZEKA_CONNECT_TIMEOUT:5000}
+  read-timeout-ms: ${FASOARZEKA_READ_TIMEOUT:10000}

@@ -1,0 +1,28 @@
+# =====================================================================
+# Profil 'postgres' : utilise PostgreSQL au lieu de H2.
+#
+# Prérequis : le conteneur Docker 'mesri-postgres' doit tourner
+# (port 5433 côté hôte, voir docker/docker-compose.yml).
+#
+# Activation : composer ce profil avec 'dev' (et 'keycloak' si besoin)
+#   -Dspring.profiles.active=dev,postgres
+#   -Dspring.profiles.active=dev,postgres,keycloak
+#
+# Les données sont persistantes : Postgres écrit dans le volume Docker
+# 'postgres_data'. Elles survivent à un 'docker compose down' (sauf si
+# tu ajoutes '-v' qui supprime les volumes).
+# =====================================================================
+
+spring:
+  datasource:
+    # Remplace H2 par PostgreSQL.
+    # Variables d'env utilisables pour override : SPRING_DATASOURCE_URL, etc.
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5433/accreditation}
+    driver-class-name: org.postgresql.Driver
+    username: ${SPRING_DATASOURCE_USERNAME:mesri}
+    password: ${SPRING_DATASOURCE_PASSWORD:mesri}
+
+  # La console H2 n'a plus de sens en Postgres.
+  h2:
+    console:
+      enabled: false

@@ -1,0 +1,74 @@
+{
+  "realm": "mesri",
+  "enabled": true,
+  "displayName": "MESRI - Accréditation",
+  "displayNameHtml": "<div><strong>MESRI</strong> · Accréditation des établissements privés de recherche</div>",
+  "loginTheme": "mesri",
+  "sslRequired": "external",
+  "registrationAllowed": true,
+  "registrationEmailAsUsername": true,
+  "resetPasswordAllowed": true,
+  "roles": {
+    "realm": [
+      { "name": "ADMIN", "description": "Administrateur DGRI" },
+      { "name": "AGENT_INSTRUCTEUR", "description": "Agent instructeur DGRI" },
+      { "name": "PROMOTEUR", "description": "Responsable d'établissement" }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "accreditation-frontend",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "redirectUris": [
+        "http://localhost:5173/*"
+      ],
+      "webOrigins": [
+        "http://localhost:5173",
+        "+"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256"
+      }
+    },
+    {
+      "clientId": "accreditation-backend",
+      "enabled": true,
+      "bearerOnly": true
+    }
+  ],
+  "users": [
+    {
+      "username": "admin.dgri@mesri.gov.bf",
+      "email": "admin.dgri@mesri.gov.bf",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Admin",
+      "lastName": "DGRI",
+      "credentials": [{ "type": "password", "value": "admin", "temporary": false }],
+      "realmRoles": ["ADMIN"]
+    },
+    {
+      "username": "agent.dgri@mesri.gov.bf",
+      "email": "agent.dgri@mesri.gov.bf",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Agent",
+      "lastName": "Instructeur",
+      "credentials": [{ "type": "password", "value": "agent", "temporary": false }],
+      "realmRoles": ["AGENT_INSTRUCTEUR"]
+    },
+    {
+      "username": "promoteur@test.bf",
+      "email": "promoteur@test.bf",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Promoteur",
+      "lastName": "Test",
+      "credentials": [{ "type": "password", "value": "promoteur", "temporary": false }],
+      "realmRoles": ["PROMOTEUR"]
+    }
+  ]
+}

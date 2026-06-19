@@ -1,0 +1,28 @@
+# =====================================================================
+# Profil 'keycloak' : à composer avec 'dev' ou 'prod'.
+#
+# Active la sécurité OAuth2 / Resource Server. Le backend valide les
+# Bearer JWT en interrogeant le serveur Keycloak via OpenID Connect
+# Discovery (issuer-uri).
+#
+# Lancement local (IntelliJ ou ligne de commande) :
+#   -Dspring.profiles.active=dev,keycloak
+#
+# Prérequis : Keycloak doit tourner et exposer le realm 'mesri'.
+#   docker compose up -d keycloak postgres mailhog
+# =====================================================================
+
+spring:
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          # URL OIDC complète du realm (Keycloak >= 17 expose les realms
+          # directement sous /realms/{nom}, sans plus le préfixe /auth).
+          issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8080/realms/mesri}
+          # URI directe des clés publiques JWK.
+          # Quand jwk-set-uri est présent, Spring Boot 2.3.x l'utilise en
+          # priorité et ne fait PAS de discovery OIDC au démarrage.
+          # Contourne le bug "Unable to resolve the Configuration with the
+          # provided Issuer" de Spring Security 5.3.x avec Keycloak >= 17.
+          jwk-set-uri: ${KEYCLOAK_JWK_SET_URI:http://localhost:8080/realms/mesri/protocol/openid-connect/certs}

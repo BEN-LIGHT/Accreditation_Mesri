@@ -1,0 +1,92 @@
+package univ.gov.campusfaso.accreditations_service.service.impl;
+
+import com.github.dozermapper.core.Mapper;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import univ.gov.campusfaso.accreditations_service.dao.entity.DossierSuivi;
+import univ.gov.campusfaso.accreditations_service.dao.entity.Statut;
+import univ.gov.campusfaso.accreditations_service.dao.entity.enums.EStatut;
+import univ.gov.campusfaso.accreditations_service.dao.repository.AnneeRepository;
+import univ.gov.campusfaso.accreditations_service.dao.repository.DossierSuiviRepository;
+import univ.gov.campusfaso.accreditations_service.dao.repository.EtablissementRepository;
+import univ.gov.campusfaso.accreditations_service.dto.DossierSuiviDTO;
+import univ.gov.campusfaso.accreditations_service.exception.ResourceNotFoundException;
+import univ.gov.campusfaso.accreditations_service.service.DossierSuiviService;
+import univ.gov.campusfaso.accreditations_service.exception.DtoNullException;
+import univ.gov.campusfaso.accreditations_service.utils.ErrorMessages;
+
+import java.time.Instant;
+import java.util.List;
+import java.util.stream.Collectors;
+
+@Service
+@RequiredArgsConstructor
+public class DossierSuiviServiceImpl implements DossierSuiviService {
+	private final DossierSuiviRepository dossierSuiviRepository;
+	private final EtablissementRepository etablissementRepository;
+	private final AnneeRepository anneeRepository;
+	private final Mapper mapper;
+	
+	@Override
+	public List<DossierSuiviDTO> findAll() {
+		
+		return dossierSuiviRepository.findAll()
+					   .stream()
+					   .map(this::mapToDTO)
+					   .collect(Collectors.toList());
+	}
+	
+	@Override
+	public DossierSuiviDTO findById(Long id) {
+		DossierSuivi dossierSuivi = dossierSuiviRepository.findById(id)
+											.orElseThrow(() -> new ResourceNotFoundException(ErrorMessages.getResourceNotFoundMessage("Dossier suivi ", id)));
+		return mapToDTO(dossierSuivi);
+	}
+	
+	@Override
+	public DossierSuiviDTO create(DossierSuiviDTO createDossierSuiviDTO) {
+		if (createDossierSuiviDTO == null) {
+			throw new DtoNullException(ErrorMessages.getDtoNullMessage());
+		}
+		if (createDossierSuiviDTO.getIdDossierSuivi() != null) {
+			throw new IllegalArgumentException("Pas de id requis");
+		}
+		Long idEtablissement = createDossierSuiviDTO.getEtablissement().getIdEtablissement();
+		Long idAnnee = createDossierSuiviDTO.getAnnee().getIdAnnee();
+		etablissementRepository.findById(idEtablissement)
+				.orElseThrow(() -> new ResourceNotFoundException(ErrorMessages.getResourceNotFoundMessage("Etablissement ", idEtablissement)));
+		anneeRepository.findById(idAnnee)
+				.orElseThrow(() -> new ResourceNotFoundException(ErrorMessages.getResourceNotFoundMessage("Annee ", idAnnee)));
+		
+		DossierSuivi dossierSuivi = mapper.map(createDossierSuiviDTO, DossierSuivi.class);
+		return mapToDTO(dossierSuiviRepository.save(dossierSuivi));
+	}
+	
+	@Override
+	public DossierSuiviDTO update(Long id, DossierSuiviDTO updateDossierSuiviDTO) {
+		if (!dossierSuiviRepository.existsById(id) || updateDossierSuiviDTO.getIdDossierSuivi() != id) {
+			throw new ResourceNotFoundException(ErrorMessages.getResourceNotFoundMessage("Dossier suivi ", id));
+		}
+		DossierSuivi dossierSuivi = mapper.map(updateDossierSuiviDTO, DossierSuivi.class);
+		dossierSuivi = dossierSuiviRepository.save(dossierSuivi);
+		return mapToDTO(dossierSuivi);
+	}
+	
+	@Override
+	public void delete(Long id) {
+		DossierSuivi dossierSuivi = dossierSuiviRepository.findById(id)
+											.orElseThrow(() -> new ResourceNotFoundException(ErrorMessages.getResourceNotFoundMessage("Dossier suivi ", id)));
+		dossierSuivi.setStatut(new Statut(EStatut.INACTIF));
+		dossierSuivi.setLastModifiedDate(Instant.now());
+		dossierSuiviRepository.save(dossierSuivi);
+		
+	}
+	
+	private DossierSuiviDTO mapToDTO(DossierSuivi dossierSuivi) {
+		DossierSuiviDTO dto = new DossierSuiviDTO();
+		if (dossierSuivi != null) {
+			dto = mapper.map(dossierSuivi, DossierSuiviDTO.class);
+		}
+		return dto;
+	}
+}

@@ -1,0 +1,42 @@
+package univ.gov.campusfaso.accreditations_service.dao.entity;
+
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+import univ.gov.campusfaso.accreditations_service.dao.entity.enums.EEtatSession;
+
+import javax.persistence.*;
+import java.time.LocalDate;
+import java.util.List;
+
+@Getter
+@Setter
+@AllArgsConstructor
+@NoArgsConstructor
+@Entity
+@Table(name = "session_accreditation")
+public class SessionAccreditation extends AbstractAuditingEntity {
+	@OneToMany(mappedBy = "sessionAccreditation", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
+	List<DemandeAccreditation> demandeAccreditations;
+	@Id
+	@GeneratedValue(strategy = GenerationType.IDENTITY)
+	@Column(name = "id_session")
+	private Long idSession;
+	@Column(name = "libelle_session")
+	private String libelleSession;
+	@Column(name = "description_session")
+	private String descriptionSession;
+	@Column(name = "date_ouverture")
+	private LocalDate dateOuverture;
+	@Column(name = "date_fermeture")
+	private LocalDate dateFermeture;
+	// FK vers l'année administrative (snake_case ASCII pour compatibilité Postgres/H2).
+	@ManyToOne(optional = false)
+	@JoinColumn(name = "id_annee")
+	private Annee annee;
+	@Enumerated(EnumType.STRING)
+	private EEtatSession etatSession;
+	
+	
+}

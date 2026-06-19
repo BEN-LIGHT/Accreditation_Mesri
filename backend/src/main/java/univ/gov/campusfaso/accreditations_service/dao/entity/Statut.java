@@ -1,0 +1,50 @@
+package univ.gov.campusfaso.accreditations_service.dao.entity;
+
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.NoArgsConstructor;
+
+import javax.persistence.Column;
+import javax.persistence.Entity;
+import javax.persistence.Id;
+import javax.persistence.Table;
+
+/**
+ * Entité de gestion des Status.
+ *
+ * @author :  <A HREF="mailto:y.peterpan.dev.com">Yigalpen BADO</A>
+ * @version : 1.0
+ * @since : 06/07/2022 à 11:20
+ * Copyright (c) 2021 DGSI, All rights reserved.
+ */
+
+@Data
+@AllArgsConstructor
+@NoArgsConstructor
+@Entity
+@Table(name = "statut")
+@EqualsAndHashCode(callSuper = false, onlyExplicitlyIncluded = true)
+public class Statut {
+    /**
+     *
+     */
+    private static final long serialVersionUID = 1L;
+
+    @Id
+    @Column(name = "id_statut")
+    @EqualsAndHashCode.Include
+    private Integer idStatut;
+
+    @Column(name = "lb_statut")
+    private String libStatut;
+
+    /**
+     * Constructor.
+     *
+     * @param statut
+     */
+    public Statut(final Integer statut) {
+        this.idStatut = statut;
+    }
+}
