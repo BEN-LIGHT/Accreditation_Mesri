@@ -49,3 +49,12 @@ uploads/
 ### OS ###
 .DS_Store
 Thumbs.db
+
+### Archives sources externes (ne pas versionner : très volumineuses) ###
+# Archive du portail Campus Faso importée pour analyse/greffe (contient
+# node_modules + build). Seuls les assets utiles ont été copiés dans
+# frontend/src/assets/campus/.
+campus-dbac.zip
+**/campus-dbac.zip
+campus-dbac/
+**/campus-dbac/
