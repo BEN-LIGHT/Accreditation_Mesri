@@ -12,7 +12,9 @@ import java.util.List;
 public class TypeEtablissementDTO {
 	
 	private Long idTypeEtablissement;
-	
+
 	private String libelleTypeEtablissement;
-	
+
+	private String description;
+
 }

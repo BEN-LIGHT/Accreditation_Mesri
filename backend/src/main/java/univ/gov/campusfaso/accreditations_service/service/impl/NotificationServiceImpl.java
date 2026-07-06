@@ -61,7 +61,7 @@ public class NotificationServiceImpl implements NotificationService {
 	
 	@Override
 	public NotificationDTO update(Long id, NotificationDTO updateNotificationDTO) {
-		if (!notificationRepository.existsById(id) || updateNotificationDTO.getIdNotification() != id) {
+		if (!notificationRepository.existsById(id) || !updateNotificationDTO.getIdNotification().equals(id)) {
 			throw new ResourceNotFoundException(ErrorMessages.getResourceNotFoundMessage("Notification ", id));
 		}
 		Notification notification = mapper.map(updateNotificationDTO, Notification.class);

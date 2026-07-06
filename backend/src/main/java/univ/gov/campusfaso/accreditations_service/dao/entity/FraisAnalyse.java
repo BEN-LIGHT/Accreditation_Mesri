@@ -38,4 +38,8 @@ public class FraisAnalyse extends AbstractAuditingEntity {
     @ManyToOne(optional = false)
     @JoinColumn(name = "id_type_demande")
     private TypeDemande typeDemande;
+
+    /** Origine du diplôme du promoteur (LOCAL/ETRANGER), si le tarif en dépend. */
+    @Column(name = "origine_diplome", length = 100)
+    private String origineDiplome;
 }

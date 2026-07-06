@@ -29,4 +29,7 @@ public interface NotificationRepository extends JpaRepository<Notification, Long
     @Query("SELECT COUNT(n) FROM Notification n " +
             "WHERE (n.canal LIKE 'AGENT%' OR n.canal IS NULL) AND n.lu = false")
     long countAgentNonLues();
+
+    /** 20 dernières notifications d'un canal donné (ex. "COMMISSAIRE:<email>"). */
+    List<Notification> findTop20ByCanalOrderByDateEnvoiDesc(String canal);
 }

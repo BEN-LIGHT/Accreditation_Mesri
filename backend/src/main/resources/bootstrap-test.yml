@@ -35,7 +35,6 @@ spring:
         # Dialecte PostgreSQL : on génère du SQL Postgres ; H2 l'accepte
         # grâce au MODE=PostgreSQL ci-dessous.
         dialect: org.hibernate.dialect.PostgreSQL95Dialect
-        temp.use_jdbc_metadata_defaults: false
         default_schema: public
 
   # --- Source de données ---

@@ -57,6 +57,24 @@ public class CustomExceptionHandler {
 		return ResponseEntity.status(HttpStatus.UNPROCESSABLE_ENTITY).body(corps(e.getMessage()));
 	}
 
+	/**
+	 * Aucune session d'accréditation OUVERTE pour accueillir un nouveau dépôt.
+	 * 422 Unprocessable Entity : précondition métier non remplie.
+	 */
+	@ExceptionHandler(SessionIndisponibleException.class)
+	public ResponseEntity<Map<String, String>> handleSessionIndisponible(SessionIndisponibleException e) {
+		return ResponseEntity.status(HttpStatus.UNPROCESSABLE_ENTITY).body(corps(e.getMessage()));
+	}
+
+	/**
+	 * Un commissaire tente d'évaluer un dossier déjà traité (par un autre
+	 * commissaire, ou par le chemin agent existant). 409 Conflict.
+	 */
+	@ExceptionHandler(DossierDejaTraiteException.class)
+	public ResponseEntity<Map<String, String>> handleDossierDejaTraite(DossierDejaTraiteException e) {
+		return ResponseEntity.status(HttpStatus.CONFLICT).body(corps(e.getMessage()));
+	}
+
 	@ExceptionHandler(FileNotSupportedException.class)
 	public ResponseEntity<String> handleFileNotSupportedException(FileNotSupportedException e) {
 		return ResponseEntity.badRequest().body("Erreur : " + e.getMessage());

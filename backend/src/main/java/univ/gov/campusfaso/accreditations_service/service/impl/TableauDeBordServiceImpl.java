@@ -6,11 +6,17 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import univ.gov.campusfaso.accreditations_service.dao.entity.AffectationDossier;
 import univ.gov.campusfaso.accreditations_service.dao.entity.DemandeAccreditation;
 import univ.gov.campusfaso.accreditations_service.dao.entity.Notification;
+import univ.gov.campusfaso.accreditations_service.dao.entity.enums.EStatutAffectation;
 import univ.gov.campusfaso.accreditations_service.dao.entity.enums.EStatutDemande;
+import univ.gov.campusfaso.accreditations_service.dao.repository.AffectationDossierRepository;
+import univ.gov.campusfaso.accreditations_service.dao.repository.CommissaireExpertRepository;
 import univ.gov.campusfaso.accreditations_service.dao.repository.DemandeAccreditationRepository;
 import univ.gov.campusfaso.accreditations_service.dao.repository.NotificationRepository;
+import univ.gov.campusfaso.accreditations_service.dao.repository.UserRepository;
+import univ.gov.campusfaso.accreditations_service.dto.CommissaireKpiDTO;
 import univ.gov.campusfaso.accreditations_service.dto.DemandeResumeDTO;
 import univ.gov.campusfaso.accreditations_service.dto.EvolutionMensuelleDTO;
 import univ.gov.campusfaso.accreditations_service.dto.NotificationResumeDTO;
@@ -18,7 +24,6 @@ import univ.gov.campusfaso.accreditations_service.dto.TableauDeBordDTO;
 import univ.gov.campusfaso.accreditations_service.service.TableauDeBordService;
 import univ.gov.campusfaso.accreditations_service.utils.DateFormatter;
 
-import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -43,10 +48,14 @@ public class TableauDeBordServiceImpl implements TableauDeBordService {
     private static final String ROLE_PROMOTEUR = "ROLE_PROMOTEUR";
     private static final String ROLE_AGENT = "ROLE_AGENT_INSTRUCTEUR";
     private static final String ROLE_ADMIN = "ROLE_ADMIN";
+    private static final String ROLE_COMMISSAIRE = "ROLE_COMMISSAIRE_EXPERT";
 
     private final DemandeAccreditationRepository demandeRepository;
     private final NotificationRepository notificationRepository;
     private final DateFormatter dateFormatter;
+    private final AffectationDossierRepository affectationDossierRepository;
+    private final CommissaireExpertRepository commissaireExpertRepository;
+    private final UserRepository userRepository;
 
     @Override
     @Transactional(readOnly = true)
@@ -55,12 +64,14 @@ public class TableauDeBordServiceImpl implements TableauDeBordService {
 
         boolean estAgentOuAdmin = aRole(auth, ROLE_AGENT) || aRole(auth, ROLE_ADMIN);
         boolean estPromoteur = aRole(auth, ROLE_PROMOTEUR);
+        boolean estCommissaire = aRole(auth, ROLE_COMMISSAIRE);
 
         List<DemandeAccreditation> demandes;
         String portee;
         List<NotificationResumeDTO> notifications;
+        List<AffectationDossier> mesAffectations = Collections.emptyList();
 
-        if (estPromoteur && !estAgentOuAdmin) {
+        if (estPromoteur && !estAgentOuAdmin && !estCommissaire) {
             // Promoteur "pur" : on ne montre que SES demandes et SES notifications.
             String email = emailCourant(auth);
             demandes = (email == null) ? Collections.emptyList()
@@ -68,6 +79,15 @@ public class TableauDeBordServiceImpl implements TableauDeBordService {
             notifications = (email == null) ? Collections.emptyList()
                     : notificationsRecentes(email);
             portee = "MES_DEMANDES";
+        } else if (estCommissaire && !estAgentOuAdmin) {
+            // Commissaire expert "pur" : ses dossiers affectés pour analyse approfondie.
+            String email = emailCourant(auth);
+            mesAffectations = (email == null) ? Collections.emptyList() : affectationsDuCommissaire(email);
+            demandes = mesAffectations.stream()
+                    .map(AffectationDossier::getDemandeAccreditation)
+                    .collect(Collectors.toList());
+            notifications = Collections.emptyList();
+            portee = "MES_DOSSIERS_ASSIGNES";
         } else {
             // Agent, admin, ou requête non authentifiée (dev) : toute la file,
             // sans notifications personnelles (fonctionnalité côté promoteur).
@@ -85,10 +105,42 @@ public class TableauDeBordServiceImpl implements TableauDeBordService {
         // Évolution mensuelle uniquement pour l'admin/agent (pas de sens sur les demandes d'un seul promoteur).
         if (estAgentOuAdmin) {
             dto.setEvolutionMensuelle(evolutionMensuelle());
+            dto.setKpiCommissaires(kpiParCommissaire());
         } else {
             dto.setEvolutionMensuelle(Collections.emptyList());
         }
+        if ("MES_DOSSIERS_ASSIGNES".equals(portee)) {
+            dto.setTotalAffectations(mesAffectations.size());
+            dto.setAffectationsEnAttente(mesAffectations.stream()
+                    .filter(a -> a.getStatutAffectation() == EStatutAffectation.EN_ATTENTE).count());
+            dto.setAffectationsEvaluees(mesAffectations.stream()
+                    .filter(a -> a.getStatutAffectation() == EStatutAffectation.EVALUEE).count());
+            dto.setRepartitionParAvis(mesAffectations.stream()
+                    .filter(a -> a.getAvis() != null)
+                    .collect(Collectors.groupingBy(AffectationDossier::getAvis, Collectors.counting())));
+        }
         return dto;
+    }
+
+    /** Dossiers affectés au commissaire dont l'email JWT correspond au compte connecté. */
+    private List<AffectationDossier> affectationsDuCommissaire(String email) {
+        return userRepository.findByEmail(email)
+                .map(user -> affectationDossierRepository.findByCommissaireExpertIdOrderByDateAffectationDesc(user.getId()))
+                .orElse(Collections.emptyList());
+    }
+
+    /** KPI d'activité de chaque commissaire (nb affectés, nb évalués, taux), pour l'admin/agent. */
+    private List<CommissaireKpiDTO> kpiParCommissaire() {
+        return commissaireExpertRepository.findAll().stream()
+                .map(commissaire -> {
+                    long nbAffectations = affectationDossierRepository.countByCommissaireExpertId(commissaire.getId());
+                    long nbEvaluees = affectationDossierRepository
+                            .countByCommissaireExpertIdAndStatutAffectation(commissaire.getId(), EStatutAffectation.EVALUEE);
+                    double taux = nbAffectations == 0 ? 0.0 : (100.0 * nbEvaluees / nbAffectations);
+                    return new CommissaireKpiDTO(commissaire.getId(), commissaire.getSpecialite(),
+                            nbAffectations, nbEvaluees, taux);
+                })
+                .collect(Collectors.toList());
     }
 
     /** Les 5 demandes les plus récentes (par date de création), en DTO léger. */
@@ -111,6 +163,11 @@ public class TableauDeBordServiceImpl implements TableauDeBordService {
         }
         r.setDateDepot(dateFormatter.getInstantDateString(d.getDateSoumission()));
         r.setStatut(d.getStatutDemande());
+        if (d.getSessionAccreditation() != null) {
+            r.setSession(new univ.gov.campusfaso.accreditations_service.dto.SessionResumeDTO(
+                    d.getSessionAccreditation().getIdSession(),
+                    d.getSessionAccreditation().getLibelleSession()));
+        }
         return r;
     }
 

@@ -55,7 +55,7 @@ public class AnneeServiceImpl implements AnneeService {
 	
 	@Override
 	public AnneeDTO update(Long id, AnneeDTO updateAnneeDTO) {
-		if (!anneeRepository.existsById(id) || updateAnneeDTO.getIdAnnee() != id) {
+		if (!anneeRepository.existsById(id) || !updateAnneeDTO.getIdAnnee().equals(id)) {
 			throw new ResourceNotFoundException(ErrorMessages.getResourceNotFoundMessage("Année ", id));
 		}
 		Annee annee = mapper.map(updateAnneeDTO, Annee.class);

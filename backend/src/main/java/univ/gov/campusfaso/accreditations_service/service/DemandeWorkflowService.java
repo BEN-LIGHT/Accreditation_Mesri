@@ -2,6 +2,7 @@ package univ.gov.campusfaso.accreditations_service.service;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import univ.gov.campusfaso.accreditations_service.dao.entity.*;
@@ -14,15 +15,11 @@ import univ.gov.campusfaso.accreditations_service.service.workflow.DemandeWorkfl
 
 import univ.gov.campusfaso.accreditations_service.dto.MiseAJourBrouillonRequest;
 
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Objects;
 import java.util.stream.Collectors;
-import java.util.stream.Stream;
 
 /**
  * Orchestre les transitions de statut d'une demande d'accréditation
@@ -42,14 +39,16 @@ public class DemandeWorkflowService {
     private final PaiementRepository paiementRepository;
     private final CritereEligibiliteRepository critereRepository;
     private final DocumentRepository documentRepository;
+    private final HistoriqueStatutDemandeRepository historiqueStatutDemandeRepository;
+    private final ResultatDeliberationRepository resultatDeliberationRepository;
+    private final DonneeDynamiqueTemplateRepository donneeDynamiqueTemplateRepository;
+    private final DonneeDynamiqueValeurRepository donneeDynamiqueValeurRepository;
+    private final CommissaireExpertRepository commissaireExpertRepository;
+    private final AffectationDossierService affectationDossierService;
 
     /** Boîte des agents instructeurs DGRI (notifications internes). */
     @Value("${app.mail.dgri:agents-dgri@mesri.gov.bf}")
     private String emailDgri;
-
-    /** Répertoire de stockage des pièces (PV de délibération inclus). */
-    @Value("${file.upload.base-dir:accreditations/uploads}")
-    private String uploadDir;
 
     // Persistance des notifications "dashboard" (en plus de l'email).
     private final NotificationRepository notificationRepository;
@@ -82,7 +81,13 @@ public class DemandeWorkflowService {
                                   NotificationSseService notificationSseService,
                                   PaiementRepository paiementRepository,
                                   CritereEligibiliteRepository critereRepository,
-                                  DocumentRepository documentRepository) {
+                                  DocumentRepository documentRepository,
+                                  HistoriqueStatutDemandeRepository historiqueStatutDemandeRepository,
+                                  ResultatDeliberationRepository resultatDeliberationRepository,
+                                  DonneeDynamiqueTemplateRepository donneeDynamiqueTemplateRepository,
+                                  DonneeDynamiqueValeurRepository donneeDynamiqueValeurRepository,
+                                  CommissaireExpertRepository commissaireExpertRepository,
+                                  AffectationDossierService affectationDossierService) {
         this.demandeRepository = demandeRepository;
         this.arreteService = arreteService;
         this.emailService = emailService;
@@ -90,6 +95,12 @@ public class DemandeWorkflowService {
         this.paiementRepository = paiementRepository;
         this.critereRepository = critereRepository;
         this.documentRepository = documentRepository;
+        this.historiqueStatutDemandeRepository = historiqueStatutDemandeRepository;
+        this.resultatDeliberationRepository = resultatDeliberationRepository;
+        this.donneeDynamiqueTemplateRepository = donneeDynamiqueTemplateRepository;
+        this.donneeDynamiqueValeurRepository = donneeDynamiqueValeurRepository;
+        this.commissaireExpertRepository = commissaireExpertRepository;
+        this.affectationDossierService = affectationDossierService;
         this.notificationRepository = notificationRepository;
         this.typeNotificationRepository = typeNotificationRepository;
         this.notificationSseService = notificationSseService;
@@ -186,17 +197,19 @@ public class DemandeWorkflowService {
     }
 
     private SessionAccreditation trouverOuCreerSessionDemo() {
-        return sessionRepository.findAll().stream().findFirst().orElseGet(() -> {
-            Annee annee = premierOuLeve(anneeRepository.findAll(), "Annee");
-            SessionAccreditation s = new SessionAccreditation();
-            s.setLibelleSession("Session " + annee.getLibelleAnnee());
-            s.setDescriptionSession("Session par défaut");
-            s.setDateOuverture(LocalDate.now());
-            s.setDateFermeture(LocalDate.now().plusMonths(6));
-            s.setAnnee(annee);
-            s.setEtatSession(EEtatSession.OUVERT);
-            return sessionRepository.save(s);
-        });
+        return sessionRepository
+                .findFirstByEtatSessionAndStatut_LibStatutOrderByIdSessionDesc(EEtatSession.OUVERT, "ACTIF")
+                .orElseGet(() -> {
+                    Annee annee = premierOuLeve(anneeRepository.findAll(), "Annee");
+                    SessionAccreditation s = new SessionAccreditation();
+                    s.setLibelleSession("Session " + annee.getLibelleAnnee());
+                    s.setDescriptionSession("Session par défaut");
+                    s.setDateOuverture(LocalDate.now());
+                    s.setDateFermeture(LocalDate.now().plusMonths(6));
+                    s.setAnnee(annee);
+                    s.setEtatSession(EEtatSession.OUVERT);
+                    return sessionRepository.save(s);
+                });
     }
 
     private <T> T premierOuLeve(List<T> liste, String nomEntite) {
@@ -303,9 +316,11 @@ public class DemandeWorkflowService {
         // RG-03 : vérifier les critères d'éligibilité OBLIGATOIRES.
         verifierEligibilite(demande);
 
+        EStatutDemande ancienStatut = demande.getStatutDemande();
         demande.setStatutDemande(EStatutDemande.SOUMISE);
         demande.setDateSoumission(Instant.now());
         auditService.tracer("DEMANDE_SOUMISE", "DemandeAccreditation", idDemande, null);
+        enregistrerHistorique(demande, ancienStatut, EStatutDemande.SOUMISE, null);
 
         // P2 : prévenir les agents DGRI qu'un nouveau dossier est arrivé (email + SSE).
         notifierAgents(demande,
@@ -379,8 +394,10 @@ public class DemandeWorkflowService {
                     "Les frais d'analyse de ce dossier doivent être réglés avant le début de l'instruction.");
         }
 
+        EStatutDemande ancienStatutInstruction = demande.getStatutDemande();
         demande.setStatutDemande(EStatutDemande.EN_INSTRUCTION);
         auditService.tracer("DEMANDE_EN_INSTRUCTION", "DemandeAccreditation", idDemande, null);
+        enregistrerHistorique(demande, ancienStatutInstruction, EStatutDemande.EN_INSTRUCTION, null);
 
         // Notifier le promoteur que son dossier est pris en charge.
         String nomEtab = demande.getEtablissement() != null
@@ -409,9 +426,11 @@ public class DemandeWorkflowService {
         Objects.requireNonNull(motif, "Le motif est obligatoire");
         DemandeAccreditation demande = chargerOuLever(idDemande);
         DemandeWorkflow.assertTransitionAutorisee(demande.getStatutDemande(), EStatutDemande.COMPLEMENTS_REQUIS);
+        EStatutDemande ancienStatutComplements = demande.getStatutDemande();
         demande.setStatutDemande(EStatutDemande.COMPLEMENTS_REQUIS);
         demande.setMotifComplements(motif);
         auditService.tracer("DEMANDE_COMPLEMENTS_REQUIS", "DemandeAccreditation", idDemande, motif);
+        enregistrerHistorique(demande, ancienStatutComplements, EStatutDemande.COMPLEMENTS_REQUIS, motif);
         String nomEtabC = demande.getEtablissement() != null
                 ? demande.getEtablissement().getNomEtablissement() : libelleLisible(demande);
         notifierPromoteur(demande,
@@ -440,9 +459,11 @@ public class DemandeWorkflowService {
     public DemandeAccreditation soumettreComplements(Long idDemande) {
         DemandeAccreditation demande = chargerOuLever(idDemande);
         DemandeWorkflow.assertTransitionAutorisee(demande.getStatutDemande(), EStatutDemande.EN_INSTRUCTION);
+        EStatutDemande ancienStatutSoumisComplements = demande.getStatutDemande();
         demande.setStatutDemande(EStatutDemande.EN_INSTRUCTION);
         demande.setMotifComplements(null);
         auditService.tracer("COMPLEMENTS_SOUMIS", "DemandeAccreditation", idDemande, null);
+        enregistrerHistorique(demande, ancienStatutSoumisComplements, EStatutDemande.EN_INSTRUCTION, "Compléments soumis");
 
         // P2 : prévenir les agents DGRI que les compléments sont disponibles (email + SSE).
         notifierAgents(demande,
@@ -460,8 +481,10 @@ public class DemandeWorkflowService {
     public DemandeAccreditation transmettreCommission(Long idDemande) {
         DemandeAccreditation demande = chargerOuLever(idDemande);
         DemandeWorkflow.assertTransitionAutorisee(demande.getStatutDemande(), EStatutDemande.EN_EVALUATION);
+        EStatutDemande ancienStatutTransmission = demande.getStatutDemande();
         demande.setStatutDemande(EStatutDemande.EN_EVALUATION);
         auditService.tracer("DEMANDE_TRANSMISE_COMMISSION", "DemandeAccreditation", idDemande, null);
+        enregistrerHistorique(demande, ancienStatutTransmission, EStatutDemande.EN_EVALUATION, null);
         String nomEtabT = demande.getEtablissement() != null
                 ? demande.getEtablissement().getNomEtablissement() : libelleLisible(demande);
         notifierPromoteur(demande,
@@ -479,7 +502,58 @@ public class DemandeWorkflowService {
                         + "Ministère de l'Enseignement Supérieur, de la Recherche et de l'Innovation\n"
                         + "Burkina Faso",
                 "Information");
+        notifierCommissairesActifs(demande);
         return demande;
+    }
+
+    /**
+     * Diffuse le dossier à tous les commissaires actifs : crée une affectation
+     * (EN_ATTENTE) pour chacun — ce qui le rend actionnable dans leur espace
+     * "Mes dossiers assignés" — et persiste une notification dashboard par
+     * commissaire (canal "COMMISSAIRE:<email>"). Tolérant aux pannes : un
+     * échec de notification ne doit jamais faire échouer la transmission
+     * elle-même.
+     */
+    private void notifierCommissairesActifs(DemandeAccreditation demande) {
+        List<CommissaireExpert> commissairesActifs = commissaireExpertRepository.findByActif(true);
+        for (CommissaireExpert commissaire : commissairesActifs) {
+            try {
+                affectationDossierService.affecter(commissaire.getId(), demande.getIdDemandeAccreditation());
+            } catch (Exception e) {
+                continue;
+            }
+            try {
+                String email = commissaire.getUser() != null ? commissaire.getUser().getEmail() : null;
+                if (email == null) continue;
+                String nomEtab = demande.getEtablissement() != null
+                        ? demande.getEtablissement().getNomEtablissement() : libelleLisible(demande);
+                String sujet = "Nouveau dossier à évaluer : " + nomEtab + " (n°"
+                        + demande.getIdDemandeAccreditation() + ")";
+
+                TypeNotification type = typeNotificationRepository
+                        .findByLibelleTypeNotification("Action requise")
+                        .orElseGet(() -> typeNotificationRepository.findAll().stream().findFirst().orElse(null));
+                String canal = NotificationSseService.canalCommissaire(email);
+
+                Notification notification = new Notification();
+                notification.setMessage(sujet);
+                notification.setDateEnvoi(Instant.now());
+                notification.setTypeNotification(type);
+                notification.setDemandeAccreditation(demande);
+                notification.setCanal(canal);
+                Notification sauvee = notificationRepository.save(notification);
+
+                java.util.Map<String, Object> payload = new java.util.LinkedHashMap<>();
+                payload.put("id", sauvee.getIdNotification());
+                payload.put("message", sujet);
+                payload.put("idDemande", demande.getIdDemandeAccreditation());
+                payload.put("lu", false);
+                payload.put("typeLibelle", type != null ? type.getLibelleTypeNotification() : "Action requise");
+                notificationSseService.pousser(canal, payload);
+            } catch (Exception e) {
+                // On n'interrompt jamais le workflow pour un échec de notification.
+            }
+        }
     }
 
     // -----------------------------------------------------------------
@@ -490,10 +564,103 @@ public class DemandeWorkflowService {
         Objects.requireNonNull(avis, "L'avis est obligatoire");
         DemandeAccreditation demande = chargerOuLever(idDemande);
         DemandeWorkflow.assertTransitionAutorisee(demande.getStatutDemande(), EStatutDemande.RESULTATS_UPLOADES);
+        EStatutDemande ancienStatutResultats = demande.getStatutDemande();
         demande.setStatutDemande(EStatutDemande.RESULTATS_UPLOADES);
         demande.setAvis(avis);
         auditService.tracer("RESULTATS_UPLOADES", "DemandeAccreditation", idDemande, "avis=" + avis);
+        enregistrerHistorique(demande, ancienStatutResultats, EStatutDemande.RESULTATS_UPLOADES, "avis=" + avis);
         return demande;
+    }
+
+    /**
+     * Formalise en base le PV de délibération déposé sur disque par
+     * {@link univ.gov.campusfaso.accreditations_service.controller.DemandeWorkflowController#uploaderResultatsFichier}.
+     * Un ré-upload met simplement à jour la ligne existante (une seule
+     * délibération courante par demande, comme Arrete/Paiement).
+     */
+    @Transactional
+    public void enregistrerResultatDeliberation(Long idDemande, EAvis decision, String cheminFichierPv) {
+        DemandeAccreditation demande = chargerOuLever(idDemande);
+        ResultatDeliberation resultat = resultatDeliberationRepository
+                .findByDemandeAccreditationIdDemandeAccreditation(idDemande)
+                .orElseGet(ResultatDeliberation::new);
+        resultat.setDemandeAccreditation(demande);
+        resultat.setDecision(decision);
+        resultat.setCheminFichierPv(cheminFichierPv);
+        resultat.setUploadePar(acteurCourant());
+        resultat.setUploadeLe(Instant.now());
+        resultatDeliberationRepository.save(resultat);
+    }
+
+    /** Métadonnées du résultat de délibération courant d'une demande (s'il existe). */
+    @Transactional(readOnly = true)
+    public java.util.Optional<ResultatDeliberation> obtenirResultatDeliberation(Long idDemande) {
+        return resultatDeliberationRepository.findByDemandeAccreditationIdDemandeAccreditation(idDemande);
+    }
+
+    /** Historique des changements de statut d'une demande, du plus récent au plus ancien. */
+    @Transactional(readOnly = true)
+    public List<HistoriqueStatutDemande> obtenirHistorique(Long idDemande) {
+        return historiqueStatutDemandeRepository
+                .findByDemandeAccreditationIdDemandeAccreditationOrderByDateChangementDesc(idDemande);
+    }
+
+    /**
+     * Champs dynamiques applicables au type de demande du dossier, fusionnés
+     * avec les valeurs déjà soumises (nulles tant que non renseignées).
+     * Purement informatif : aucun champ, même "obligatoire", ne bloque la
+     * soumission (cf. verifierEligibilite pour les règles bloquantes).
+     */
+    @Transactional(readOnly = true)
+    public List<java.util.Map<String, Object>> obtenirChampsDynamiques(Long idDemande) {
+        DemandeAccreditation demande = chargerOuLever(idDemande);
+        List<DonneeDynamiqueTemplate> templates = donneeDynamiqueTemplateRepository
+                .findByTypeDemandeIdTypeDemandeOrderByOrdreAffichage(demande.getTypeDemande().getIdTypeDemande());
+        List<DonneeDynamiqueValeur> valeurs = donneeDynamiqueValeurRepository
+                .findByDemandeAccreditationIdDemandeAccreditationAndEstSupprimeFalse(idDemande);
+
+        List<java.util.Map<String, Object>> reponse = new java.util.ArrayList<>();
+        for (DonneeDynamiqueTemplate t : templates) {
+            java.util.Map<String, Object> ligne = new java.util.LinkedHashMap<>();
+            ligne.put("idDonneeDynamiqueTemplate", t.getIdDonneeDynamiqueTemplate());
+            ligne.put("typeDonnee", t.getTypeDonnee());
+            ligne.put("obligatoire", t.isObligatoire());
+            ligne.put("intitule", t.getIntitule());
+            ligne.put("description", t.getDescription());
+            ligne.put("ordreAffichage", t.getOrdreAffichage());
+            ligne.put("semantique", t.getSemantique());
+            ligne.put("nombreFichier", t.getNombreFichier());
+            ligne.put("peutAjouterDescription", t.isPeutAjouterDescription());
+            String valeur = valeurs.stream()
+                    .filter(v -> v.getTemplate().getIdDonneeDynamiqueTemplate().equals(t.getIdDonneeDynamiqueTemplate()))
+                    .map(DonneeDynamiqueValeur::getValeur)
+                    .findFirst().orElse(null);
+            ligne.put("valeur", valeur);
+            reponse.add(ligne);
+        }
+        return reponse;
+    }
+
+    /**
+     * Enregistre (upsert) les valeurs soumises pour les champs dynamiques
+     * d'un dossier. Clé du body : id du template (String, car les clés JSON
+     * sont toujours des chaînes), valeur : la donnée soumise.
+     */
+    @Transactional
+    public void enregistrerChampsDynamiques(Long idDemande, java.util.Map<String, String> valeursParTemplate) {
+        DemandeAccreditation demande = chargerOuLever(idDemande);
+        for (java.util.Map.Entry<String, String> entree : valeursParTemplate.entrySet()) {
+            Long idTemplate = Long.valueOf(entree.getKey());
+            DonneeDynamiqueTemplate template = donneeDynamiqueTemplateRepository.findById(idTemplate)
+                    .orElseThrow(() -> new IllegalArgumentException("Champ dynamique introuvable : " + idTemplate));
+            DonneeDynamiqueValeur ligne = donneeDynamiqueValeurRepository
+                    .findByDemandeAccreditationIdDemandeAccreditationAndTemplateIdDonneeDynamiqueTemplate(idDemande, idTemplate)
+                    .orElseGet(DonneeDynamiqueValeur::new);
+            ligne.setDemandeAccreditation(demande);
+            ligne.setTemplate(template);
+            ligne.setValeur(entree.getValue());
+            donneeDynamiqueValeurRepository.save(ligne);
+        }
     }
 
     // -----------------------------------------------------------------
@@ -515,8 +682,10 @@ public class DemandeWorkflowService {
                             + "avant d'accréditer ce dossier.");
         }
 
+        EStatutDemande ancienStatutFinal = demande.getStatutDemande();
         demande.setStatutDemande(cible);
         demande.setDateDecision(LocalDate.now());
+        enregistrerHistorique(demande, ancienStatutFinal, cible, favorable ? null : motifSiRejet);
 
         if (favorable) {
             Arrete arrete = arreteService.genererPourDemande(demande);
@@ -551,6 +720,90 @@ public class DemandeWorkflowService {
                             + "Burkina Faso",
                     "Décision finale");
             auditService.tracer("DEMANDE_REJETEE", "DemandeAccreditation", idDemande, motifSiRejet);
+        }
+        return demande;
+    }
+
+    // -----------------------------------------------------------------
+    // Chemin alternatif CU 04 — Validation directe par un commissaire expert.
+    // Court-circuite RESULTATS_UPLOADES : le commissaire valide ou rejette
+    // directement depuis son évaluation approfondie (AffectationDossier).
+    // Un seul avis suffit à faire basculer le dossier (décision actée avec
+    // l'utilisateur) ; si un autre commissaire a déjà tranché entre-temps
+    // (plusieurs commissaires actifs reçoivent tous le même dossier), on
+    // lève DossierDejaTraiteException plutôt qu'un TransitionInterditeException
+    // générique, pour un message clair côté UI.
+    // -----------------------------------------------------------------
+    @Transactional
+    public DemandeAccreditation validerParCommissaire(Long idDemande, EAvis avis, String commentaire) {
+        Objects.requireNonNull(avis, "L'avis est obligatoire");
+        DemandeAccreditation demande = chargerOuLever(idDemande);
+        if (demande.getStatutDemande() != EStatutDemande.EN_EVALUATION) {
+            throw new univ.gov.campusfaso.accreditations_service.exception.DossierDejaTraiteException(
+                    "Ce dossier a déjà été traité (statut actuel : " + demande.getStatutDemande() + ").");
+        }
+
+        EStatutDemande ancienStatut = demande.getStatutDemande();
+        String nomEtab = demande.getEtablissement() != null
+                ? demande.getEtablissement().getNomEtablissement() : libelleLisible(demande);
+
+        if (avis == EAvis.FAVORABLE) {
+            DemandeWorkflow.assertTransitionAutorisee(ancienStatut, EStatutDemande.EN_COURS_ACCREDITATION);
+            Arrete arrete = arreteService.genererPourDemande(demande);
+            demande.setNumeroAccreditation(arrete.getNumeroArrete());
+            demande.setDateValidite(arrete.getDateSignature());
+            demande.setDateExpiration(arrete.getDateExpiration());
+            demande.setAvis(avis);
+            demande.setStatutDemande(EStatutDemande.EN_COURS_ACCREDITATION);
+            demande.getEtablissement().setStatutEtablissement(EStatutEtablissement.OUVERT);
+            enregistrerHistorique(demande, ancienStatut, EStatutDemande.EN_COURS_ACCREDITATION, commentaire);
+            auditService.tracer("DEMANDE_VALIDEE_COMMISSAIRE", "DemandeAccreditation", idDemande,
+                    "numero=" + arrete.getNumeroArrete());
+
+            notifierPromoteur(demande,
+                    "Votre dossier est en cours d'accréditation",
+                    "Madame, Monsieur,\n\n"
+                            + "Nous avons l'honneur de vous informer que votre demande d'accréditation n°"
+                            + idDemande + " relative à l'établissement « " + nomEtab + " » "
+                            + "a reçu un avis favorable de la commission d'évaluation. "
+                            + "Le dossier est désormais en cours d'accréditation.\n\n"
+                            + "Numéro d'arrêté : " + arrete.getNumeroArrete() + "\n\n"
+                            + "Veuillez agréer, Madame, Monsieur, l'expression de nos salutations distinguées.\n\n"
+                            + "Direction Générale de la Recherche et de l'Innovation — DGRI\n"
+                            + "Ministère de l'Enseignement Supérieur, de la Recherche et de l'Innovation\n"
+                            + "Burkina Faso",
+                    "Décision finale");
+            notifierAgents(demande,
+                    "Dossier n°" + idDemande + " (" + nomEtab + ") passé en cours d'accréditation",
+                    "Le commissaire expert a rendu un avis favorable sur le dossier n°" + idDemande + ".");
+        } else {
+            if (commentaire == null || commentaire.trim().isEmpty()) {
+                throw new IllegalArgumentException("Le motif de rejet est obligatoire.");
+            }
+            DemandeWorkflow.assertTransitionAutorisee(ancienStatut, EStatutDemande.REJETEE);
+            demande.setAvis(avis);
+            demande.setStatutDemande(EStatutDemande.REJETEE);
+            demande.setMotifRejet(commentaire);
+            enregistrerHistorique(demande, ancienStatut, EStatutDemande.REJETEE, commentaire);
+            auditService.tracer("DEMANDE_REJETEE_COMMISSAIRE", "DemandeAccreditation", idDemande, commentaire);
+
+            notifierPromoteur(demande,
+                    "Décision de rejet — Dossier n°" + idDemande,
+                    "Madame, Monsieur,\n\n"
+                            + "Après évaluation de la commission nationale, nous vous informons que votre "
+                            + "demande d'accréditation n°" + idDemande + " relative à l'établissement « "
+                            + nomEtab + " » n'a pas été retenue.\n\n"
+                            + "Motif de la décision :\n" + commentaire + "\n\n"
+                            + "Vous avez la possibilité de déposer un nouveau dossier corrigé en tenant "
+                            + "compte des observations formulées ci-dessus.\n\n"
+                            + "Veuillez agréer, Madame, Monsieur, l'expression de nos salutations distinguées.\n\n"
+                            + "Direction Générale de la Recherche et de l'Innovation — DGRI\n"
+                            + "Ministère de l'Enseignement Supérieur, de la Recherche et de l'Innovation\n"
+                            + "Burkina Faso",
+                    "Décision finale");
+            notifierAgents(demande,
+                    "Dossier n°" + idDemande + " (" + nomEtab + ") rejeté par la commission",
+                    "Le commissaire expert a rendu un avis défavorable sur le dossier n°" + idDemande + ".");
         }
         return demande;
     }
@@ -697,25 +950,38 @@ public class DemandeWorkflowService {
     }
 
     /**
-     * RG-07 — Vrai si un fichier de PV/délibération a été déposé pour la demande.
-     * Le fichier est stocké par DemandeWorkflowController#uploaderResultatsFichier
-     * sous {uploadDir}/resultats/{id}.{extension}. On le retrouve par préfixe
-     * "{id}" (avec ou sans extension), comme le fait l'endpoint de téléchargement.
+     * RG-07 — Vrai si un résultat de délibération (PV) a été déposé pour la
+     * demande. Depuis la formalisation en base (ResultatDeliberation), il ne
+     * s'agit plus de scanner le disque mais de vérifier l'existence de la ligne.
      */
     private boolean pvResultatsExiste(Long idDemande) {
-        Path dossierResultats = Paths.get(uploadDir, "resultats");
-        if (!Files.exists(dossierResultats)) {
-            return false;
-        }
-        try (Stream<Path> stream = Files.list(dossierResultats)) {
-            return stream.anyMatch(p -> {
-                String nom = p.getFileName().toString();
-                return nom.equals(String.valueOf(idDemande)) || nom.startsWith(idDemande + ".");
-            });
-        } catch (java.io.IOException e) {
-            // En cas d'erreur d'accès disque, on considère le PV absent : on ne
-            // veut surtout pas accréditer un dossier sans preuve de délibération.
-            return false;
+        return resultatDeliberationRepository.existsByDemandeAccreditationIdDemandeAccreditation(idDemande);
+    }
+
+    /**
+     * Enregistre un changement de statut dans l'historique dédié
+     * (indépendant du journal d'audit générique), pour que le promoteur et
+     * l'agent puissent reconstituer la chronologie complète d'un dossier.
+     */
+    private void enregistrerHistorique(DemandeAccreditation demande, EStatutDemande ancien,
+                                        EStatutDemande nouveau, String commentaire) {
+        HistoriqueStatutDemande historique = new HistoriqueStatutDemande();
+        historique.setDemandeAccreditation(demande);
+        historique.setAncienStatut(ancien);
+        historique.setNouveauStatut(nouveau);
+        historique.setDateChangement(Instant.now());
+        historique.setCommentaire(commentaire);
+        historique.setChangedBy(acteurCourant());
+        historiqueStatutDemandeRepository.save(historique);
+    }
+
+    /** Login de l'utilisateur courant depuis le contexte de sécurité, "system" par défaut. */
+    private String acteurCourant() {
+        try {
+            String name = SecurityContextHolder.getContext().getAuthentication().getName();
+            return (name == null || name.isEmpty()) ? "system" : name;
+        } catch (Exception e) {
+            return "system";
         }
     }
 

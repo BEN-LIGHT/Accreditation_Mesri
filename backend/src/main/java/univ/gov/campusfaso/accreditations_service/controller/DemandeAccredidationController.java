@@ -9,16 +9,21 @@ import org.springframework.web.multipart.MultipartFile;
 import univ.gov.campusfaso.accreditations_service.config.EndpointConfig;
 import univ.gov.campusfaso.accreditations_service.dto.CreateDemandeDTO;
 import univ.gov.campusfaso.accreditations_service.dto.DemandeAccreditationDTO;
+import univ.gov.campusfaso.accreditations_service.dto.DemandeResumeDTO;
 import univ.gov.campusfaso.accreditations_service.exception.DocumentIncompletException;
 import univ.gov.campusfaso.accreditations_service.exception.DtoNullException;
 import univ.gov.campusfaso.accreditations_service.exception.FileNotSupportedException;
 import univ.gov.campusfaso.accreditations_service.exception.ResourceNotFoundException;
+import univ.gov.campusfaso.accreditations_service.dao.entity.RenouvellementDemande;
+import univ.gov.campusfaso.accreditations_service.dao.repository.RenouvellementDemandeRepository;
 import univ.gov.campusfaso.accreditations_service.service.DemandeAccreditationService;
 
 import javax.servlet.http.HttpServletRequest;
 import java.io.IOException;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 @RestController
 @RequiredArgsConstructor
@@ -27,6 +32,7 @@ import java.util.Map;
 public class DemandeAccredidationController {
 
     private final DemandeAccreditationService demandeAccreditationService;
+    private final RenouvellementDemandeRepository renouvellementDemandeRepository;
 
     @GetMapping()
     public ResponseEntity<List<DemandeAccreditationDTO>> getAllDemandeAccreditations() {
@@ -38,6 +44,43 @@ public class DemandeAccredidationController {
     public ResponseEntity<DemandeAccreditationDTO> getDemandeAccreditationById(@PathVariable Long id) throws ResourceNotFoundException, DtoNullException {
         DemandeAccreditationDTO demandeAccreditationDTO = demandeAccreditationService.findById(id);
         return ResponseEntity.ok(demandeAccreditationDTO);
+    }
+
+    /**
+     * Autres dossiers du même promoteur que la demande {@code id}
+     * (portefeuille promoteur) — utile à l'agent instructeur pour retrouver
+     * l'historique/les renouvellements d'un même promoteur depuis un dossier
+     * en cours d'instruction.
+     */
+    @GetMapping("/{id}/autres-dossiers-promoteur")
+    public ResponseEntity<List<DemandeResumeDTO>> getAutresDossiersDuPromoteur(@PathVariable Long id) throws ResourceNotFoundException {
+        return ResponseEntity.ok(demandeAccreditationService.findAutresDossiersDuPromoteur(id));
+    }
+
+    /**
+     * Historique des renouvellements d'accréditation du dossier, du plus
+     * récent au plus ancien (diagramme : "RENOUVELLEMENT DEMANDE").
+     */
+    @GetMapping("/{id}/renouvellements")
+    public ResponseEntity<List<Map<String, Object>>> getRenouvellements(@PathVariable Long id) {
+        List<Map<String, Object>> reponse = renouvellementDemandeRepository
+                .findByDemandeAccreditationIdDemandeAccreditationOrderByDateRenouvellementDesc(id)
+                .stream()
+                .map(this::toReponseRenouvellement)
+                .collect(Collectors.toList());
+        return ResponseEntity.ok(reponse);
+    }
+
+    private Map<String, Object> toReponseRenouvellement(RenouvellementDemande r) {
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("idRenouvellement", r.getIdRenouvellement());
+        m.put("libelle", r.getLibelle());
+        m.put("ancienNumeroAccreditation", r.getAncienNumeroAccreditation());
+        m.put("nouveauNumeroAccreditation", r.getNouveauNumeroAccreditation());
+        m.put("description", r.getDescription());
+        m.put("dateRenouvellement", r.getDateRenouvellement());
+        m.put("renouvelePar", r.getRenouvelePar());
+        return m;
     }
 
     @PostMapping("/depot")
@@ -60,7 +103,7 @@ public class DemandeAccredidationController {
 
         for (MultipartFile file : documentsJoints) {
             String typeDocument = metadata.get(file.getOriginalFilename());
-            System.out.println(typeDocument);
+            log.debug("Dépôt — fichier '{}' → type '{}'", file.getOriginalFilename(), typeDocument);
             if (typeDocument == null) {
                 return ResponseEntity.badRequest().body(
                         "Aucune métadonnée trouvée pour le fichier : " + file.getOriginalFilename()

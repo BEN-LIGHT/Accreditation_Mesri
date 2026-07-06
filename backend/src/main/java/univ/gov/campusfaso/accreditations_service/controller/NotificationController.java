@@ -113,6 +113,36 @@ public class NotificationController {
     }
 
     /**
+     * Notifications récentes d'un commissaire expert (20 max), triées par date.
+     * Contrairement au promoteur (filtré par email du promoteur du dossier),
+     * un commissaire n'est jamais "le" promoteur d'une demande : on filtre
+     * donc directement sur le canal SSE "COMMISSAIRE:<email>" dans lequel
+     * ses notifications sont persistées (cf. DemandeWorkflowService.notifierCommissairesActifs).
+     */
+    @GetMapping("/mes-notifications-commissaire")
+    public ResponseEntity<List<Map<String, Object>>> mesNotificationsCommissaire(@RequestParam String email) {
+        List<Notification> liste = notificationRepository
+                .findTop20ByCanalOrderByDateEnvoiDesc(NotificationSseService.canalCommissaire(email));
+        List<Map<String, Object>> reponse = liste.stream().map(n -> {
+            Map<String, Object> item = new LinkedHashMap<>();
+            item.put("id", n.getIdNotification());
+            item.put("message", n.getMessage());
+            item.put("lu", n.isLu());
+            item.put("dateEnvoi", n.getDateEnvoi());
+            item.put("idDemande",
+                    n.getDemandeAccreditation() != null
+                            ? n.getDemandeAccreditation().getIdDemandeAccreditation()
+                            : null);
+            item.put("typeLibelle",
+                    n.getTypeNotification() != null
+                            ? n.getTypeNotification().getLibelleTypeNotification()
+                            : null);
+            return item;
+        }).collect(Collectors.toList());
+        return ResponseEntity.ok(reponse);
+    }
+
+    /**
      * Notifications récentes pour les agents (toutes demandes, 20 max).
      * L'agent voit les soumissions et uploads qu'il n'a pas encore lus.
      */
@@ -154,6 +184,16 @@ public class NotificationController {
     public ResponseEntity<Void> toutMarquerLu(@RequestParam String email) {
         List<Notification> liste = notificationRepository
                 .findTop20ByDemandeAccreditation_Promoteur_EmailOrderByDateEnvoiDesc(email);
+        liste.forEach(n -> n.setLu(true));
+        notificationRepository.saveAll(liste);
+        return ResponseEntity.noContent().build();
+    }
+
+    /** Marque TOUTES les notifications d'un commissaire comme lues (miroir de /tout-lire). */
+    @PutMapping("/tout-lire-commissaire")
+    public ResponseEntity<Void> toutMarquerLuCommissaire(@RequestParam String email) {
+        List<Notification> liste = notificationRepository
+                .findTop20ByCanalOrderByDateEnvoiDesc(NotificationSseService.canalCommissaire(email));
         liste.forEach(n -> n.setLu(true));
         notificationRepository.saveAll(liste);
         return ResponseEntity.noContent().build();

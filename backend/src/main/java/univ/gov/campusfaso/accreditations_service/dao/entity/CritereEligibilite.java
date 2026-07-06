@@ -5,6 +5,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import univ.gov.campusfaso.accreditations_service.dao.entity.enums.ENiveauCritere;
+import univ.gov.campusfaso.accreditations_service.dao.entity.enums.ETypeCritere;
 
 import javax.persistence.*;
 import java.time.LocalDate;
@@ -38,6 +39,11 @@ public class CritereEligibilite extends AbstractAuditingEntity {
     /** Type technique du critère (PIECE, QUALIFICATION, LOCALISATION, etc.). */
     @Column(name = "categorie", length = 50)
     private String categorie;
+
+    /** Catégorie du critère au sens du diagramme (ADMINISTRATIF/SCIENTIFIQUE/FINANCIER). */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "type_critere")
+    private ETypeCritere typeCritere;
 
     /** Niveau d'exigence : bloquant ou non. */
     @Enumerated(EnumType.STRING)

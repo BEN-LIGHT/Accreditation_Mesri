@@ -13,6 +13,10 @@ package univ.gov.campusfaso.accreditations_service.dao.entity.enums;
  *   EN_EVALUATION       --upload résultats-->   RESULTATS_UPLOADES
  *   RESULTATS_UPLOADES  --décision validée-->   ACCREDITEE  ou  REJETEE
  *
+ *   -- Chemin alternatif (validation directe par un commissaire expert) :
+ *   EN_EVALUATION       --avis favorable commissaire--> EN_COURS_ACCREDITATION
+ *   EN_EVALUATION       --avis défavorable commissaire--> REJETEE
+ *
  * Toute autre transition est interdite (vérifiée par le service workflow).
  */
 public enum EStatutDemande {
@@ -22,6 +26,7 @@ public enum EStatutDemande {
     COMPLEMENTS_REQUIS,
     EN_EVALUATION,
     RESULTATS_UPLOADES,
+    EN_COURS_ACCREDITATION,
     ACCREDITEE,
     REJETEE
 }

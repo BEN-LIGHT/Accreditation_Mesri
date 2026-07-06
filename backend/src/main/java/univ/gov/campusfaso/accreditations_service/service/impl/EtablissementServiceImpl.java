@@ -69,21 +69,31 @@ public class EtablissementServiceImpl implements EtablissementService {
 				.orElseThrow(() -> new ResourceNotFoundException(ErrorMessages.getResourceNotFoundMessage("Promoteur ", idPromoteur)));
 		
 		Etablissement etablissement = mapper.map(createEtablissementDTO, Etablissement.class);
+		// Dozer ne peut pas fiablement transmettre un Boolean DTO null vers
+		// un boolean primitif d'entité : on redérive la valeur nous-mêmes
+		// pour que "non fourni" retombe sur le défaut métier (actif).
+		etablissement.setEstActif(createEtablissementDTO.getEstActif() == null || createEtablissementDTO.getEstActif());
 		etablissement = etablissementRepository.save(etablissement);
 		return mapToDTO(etablissement);
-		
+
 	}
-	
+
 	@Override
 	public EtablissementDTO update(Long id, EtablissementDTO updateEtablissementDTO) {
-		if (!etablissementRepository.existsById(id) || updateEtablissementDTO.getIdEtablissement() != id) {
+		Etablissement existant = etablissementRepository.findById(id)
+				.orElseThrow(() -> new ResourceNotFoundException(ErrorMessages.getResourceNotFoundMessage("Etablissement ", id)));
+		if (!updateEtablissementDTO.getIdEtablissement().equals(id)) {
 			throw new ResourceNotFoundException(ErrorMessages.getResourceNotFoundMessage("Etablissement ", id));
 		}
-		
+
 		Etablissement etablissement = mapper.map(updateEtablissementDTO, Etablissement.class);
+		// Un appelant qui ne précise pas estActif ne doit pas désactiver
+		// silencieusement l'établissement : on conserve la valeur courante.
+		etablissement.setEstActif(updateEtablissementDTO.getEstActif() == null
+				? existant.isEstActif() : updateEtablissementDTO.getEstActif());
 		etablissement = etablissementRepository.save(etablissement);
 		return mapToDTO(etablissement);
-		
+
 	}
 	
 	@Override

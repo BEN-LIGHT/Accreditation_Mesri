@@ -53,7 +53,7 @@ public class TypeRechercheServiceImpl implements TypeRechercheService {
 	
 	@Override
 	public TypeRechercheDTO update(Long id, TypeRechercheDTO typeRechercheDTO) {
-		if (!typeRechercheRepository.existsById(id) || typeRechercheDTO.getIdTypeRecherche() != id) {
+		if (!typeRechercheRepository.existsById(id) || !typeRechercheDTO.getIdTypeRecherche().equals(id)) {
 			throw new ResourceNotFoundException(ErrorMessages.getResourceNotFoundMessage("type recherche", id));
 		}
 		TypeRecherche typeRecherche = mapper.map(typeRechercheDTO, TypeRecherche.class);

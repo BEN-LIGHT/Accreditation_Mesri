@@ -70,7 +70,10 @@ public class Etablissement extends AbstractAuditingEntity {
 	@Enumerated(EnumType.STRING)
 	@Column(name = "statut_etablissement")
 	private EStatutEtablissement statutEtablissement;
-	
+
+	@Column(name = "est_actif", nullable = false)
+	private boolean estActif = true;
+
 	@ManyToOne(optional = false)
 	@JoinColumn(name = "id_promoteur")
 	private Promoteur promoteur;

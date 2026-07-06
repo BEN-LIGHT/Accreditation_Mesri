@@ -3,6 +3,7 @@ package univ.gov.campusfaso.accreditations_service.service.impl;
 import com.github.dozermapper.core.Mapper;
 import com.github.dozermapper.core.MappingException;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -29,6 +30,7 @@ import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class DemandeAccreditationServiceImpl implements DemandeAccreditationService {
     private final DemandeAccreditationRepository demandeAccreditationRepository;
     private final TypeDemandeRepository typeDemandeRepository;
@@ -96,7 +98,7 @@ public class DemandeAccreditationServiceImpl implements DemandeAccreditationServ
     @Override
     public DemandeAccreditationDTO update(Long id, DemandeAccreditationDTO updateDemandeAccreditationDTO) {
 
-        if (!demandeAccreditationRepository.existsById(id) || updateDemandeAccreditationDTO.getIdDemandeAccreditation() != id) {
+        if (!demandeAccreditationRepository.existsById(id) || !updateDemandeAccreditationDTO.getIdDemandeAccreditation().equals(id)) {
             throw new ResourceNotFoundException(ErrorMessages.getResourceNotFoundMessage("Demande ", id));
         }
         DemandeAccreditation demandeAccreditation = mapper.map(updateDemandeAccreditationDTO, DemandeAccreditation.class);
@@ -155,7 +157,7 @@ public class DemandeAccreditationServiceImpl implements DemandeAccreditationServ
         userDTO.setEmail(email);
         userDTO.setPromoteur(promoteurDTO);
         userDTO = userService.create(userDTO);
-        System.out.println(userDTO);
+        log.debug("Utilisateur promoteur créé (id={})", userDTO.getId());
         String folderPath = String.valueOf(Paths.get(uploadDir,
                 String.valueOf(demandeAccreditationDTO.getEtablissement().getNomEtablissement())));
         documentService.saveDocument(demandeAccreditationDTO, documentJoints, metadata, folderPath);
@@ -169,6 +171,36 @@ public class DemandeAccreditationServiceImpl implements DemandeAccreditationServ
         demandeAccreditation.setStatut(new Statut(EStatut.INACTIF));
         demandeAccreditation.setLastModifiedDate(Instant.now());
         demandeAccreditationRepository.save(demandeAccreditation);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<DemandeResumeDTO> findAutresDossiersDuPromoteur(Long id) {
+        DemandeAccreditation demande = demandeAccreditationRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException(ErrorMessages.getResourceNotFoundMessage("Demande ", id)));
+        Long idPromoteur = demande.getPromoteur().getIdPromoteur();
+        return demandeAccreditationRepository
+                .findByPromoteur_IdPromoteurAndIdDemandeAccreditationNot(idPromoteur, id)
+                .stream()
+                .map(this::toResume)
+                .collect(Collectors.toList());
+    }
+
+    private DemandeResumeDTO toResume(DemandeAccreditation d) {
+        DemandeResumeDTO r = new DemandeResumeDTO();
+        r.setIdDemande(d.getIdDemandeAccreditation());
+        r.setLibelle(d.getLibelleDemande());
+        if (d.getTypeDemande() != null) {
+            r.setType(d.getTypeDemande().getLibelleTypeDemande());
+        }
+        r.setDateDepot(dateFormatter.getInstantDateString(d.getDateSoumission()));
+        r.setStatut(d.getStatutDemande());
+        if (d.getSessionAccreditation() != null) {
+            r.setSession(new SessionResumeDTO(
+                    d.getSessionAccreditation().getIdSession(),
+                    d.getSessionAccreditation().getLibelleSession()));
+        }
+        return r;
     }
 
     private DemandeAccreditationDTO mapToDTO(DemandeAccreditation demandeAccreditation) {

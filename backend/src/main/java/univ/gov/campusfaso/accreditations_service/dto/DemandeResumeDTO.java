@@ -21,4 +21,6 @@ public class DemandeResumeDTO {
     /** Date de soumission formatée (null si brouillon non soumis). */
     private String dateDepot;
     private EStatutDemande statut;
+    /** Session à laquelle le dossier est rattaché (visible promoteur/agent/commissaire). */
+    private SessionResumeDTO session;
 }

@@ -5,6 +5,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import univ.gov.campusfaso.accreditations_service.dao.entity.DemandeAccreditation;
 import univ.gov.campusfaso.accreditations_service.dao.entity.FraisAnalyse;
+import univ.gov.campusfaso.accreditations_service.dao.entity.HistoriquePaiement;
 import univ.gov.campusfaso.accreditations_service.dao.entity.Notification;
 import univ.gov.campusfaso.accreditations_service.dao.entity.Paiement;
 import univ.gov.campusfaso.accreditations_service.dao.entity.Promoteur;
@@ -12,6 +13,7 @@ import univ.gov.campusfaso.accreditations_service.dao.entity.TypeNotification;
 import univ.gov.campusfaso.accreditations_service.dao.entity.enums.EModePaiement;
 import univ.gov.campusfaso.accreditations_service.dao.entity.enums.EStatutPaiement;
 import univ.gov.campusfaso.accreditations_service.dao.repository.FraisAnalyseRepository;
+import univ.gov.campusfaso.accreditations_service.dao.repository.HistoriquePaiementRepository;
 import univ.gov.campusfaso.accreditations_service.dao.repository.NotificationRepository;
 import univ.gov.campusfaso.accreditations_service.dao.repository.PaiementRepository;
 import univ.gov.campusfaso.accreditations_service.dao.repository.TypeNotificationRepository;
@@ -22,6 +24,7 @@ import univ.gov.campusfaso.accreditations_service.service.NotificationSseService
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -47,6 +50,7 @@ public class PaiementService {
     private final NotificationRepository notificationRepository;
     private final TypeNotificationRepository typeNotificationRepository;
     private final NotificationSseService notificationSseService;
+    private final HistoriquePaiementRepository historiquePaiementRepository;
 
     @Autowired
     public PaiementService(PaiementRepository paiementRepository,
@@ -56,7 +60,8 @@ public class PaiementService {
                            EmailService emailService,
                            NotificationRepository notificationRepository,
                            TypeNotificationRepository typeNotificationRepository,
-                           NotificationSseService notificationSseService) {
+                           NotificationSseService notificationSseService,
+                           HistoriquePaiementRepository historiquePaiementRepository) {
         this.paiementRepository = paiementRepository;
         this.fraisAnalyseRepository = fraisAnalyseRepository;
         this.fasoArzekaClient = fasoArzekaClient;
@@ -65,6 +70,7 @@ public class PaiementService {
         this.notificationRepository = notificationRepository;
         this.typeNotificationRepository = typeNotificationRepository;
         this.notificationSseService = notificationSseService;
+        this.historiquePaiementRepository = historiquePaiementRepository;
     }
 
     /**
@@ -101,7 +107,27 @@ public class PaiementService {
         enregistre.setUrlRedirection(reponse.urlRedirection);
         auditService.tracer("PAIEMENT_INITIE", "Paiement", enregistre.getIdPaiement(),
                 "ref=" + reponse.referenceExterne);
+        enregistrerHistorique(enregistre, null, EStatutPaiement.EN_ATTENTE, "Paiement initié");
         return enregistre;
+    }
+
+    /** Trace un changement de statut de paiement dans l'historique dédié. */
+    private void enregistrerHistorique(Paiement paiement, EStatutPaiement ancien,
+                                        EStatutPaiement nouveau, String commentaire) {
+        HistoriquePaiement historique = new HistoriquePaiement();
+        historique.setPaiement(paiement);
+        historique.setAncienStatut(ancien);
+        historique.setNouveauStatut(nouveau);
+        historique.setDateChangement(Instant.now());
+        historique.setCommentaire(commentaire);
+        historiquePaiementRepository.save(historique);
+    }
+
+    /** Historique des changements de statut du paiement d'une demande, du plus récent au plus ancien. */
+    @Transactional(readOnly = true)
+    public List<HistoriquePaiement> obtenirHistorique(Long idDemande) {
+        return historiquePaiementRepository
+                .findByPaiementDemandeAccreditationIdDemandeAccreditationOrderByDateChangementDesc(idDemande);
     }
 
     /** Statut courant du paiement d'une demande (EN_ATTENTE si aucun paiement). */
@@ -122,9 +148,11 @@ public class PaiementService {
         return paiementRepository
                 .findByDemandeAccreditationIdDemandeAccreditation(idDemande)
                 .map(p -> {
+                    EStatutPaiement ancien = p.getStatutPaiement();
                     p.setStatutPaiement(EStatutPaiement.VALIDE);
                     p.setDatePaiement(Instant.now());
                     auditService.tracer("PAIEMENT_SIMULE_VALIDE", "Paiement", p.getIdPaiement(), null);
+                    enregistrerHistorique(p, ancien, EStatutPaiement.VALIDE, "Validation simulée");
                     envoyerEmailConfirmation(p);
                     return p;
                 })
@@ -143,14 +171,17 @@ public class PaiementService {
                         "Aucun paiement avec la reference " + referenceExterne));
 
         FasoArzekaClient.StatutPaiementExterne statut = fasoArzekaClient.consulterStatut(referenceExterne);
+        EStatutPaiement ancien = paiement.getStatutPaiement();
         if (statut == FasoArzekaClient.StatutPaiementExterne.VALIDE) {
             paiement.setStatutPaiement(EStatutPaiement.VALIDE);
             paiement.setDatePaiement(Instant.now());
             auditService.tracer("PAIEMENT_VALIDE", "Paiement", paiement.getIdPaiement(), null);
+            enregistrerHistorique(paiement, ancien, EStatutPaiement.VALIDE, "Confirmé par callback Faso Arzéka");
             envoyerEmailConfirmation(paiement);
         } else if (statut == FasoArzekaClient.StatutPaiementExterne.ECHOUE) {
             paiement.setStatutPaiement(EStatutPaiement.ECHOUE);
             auditService.tracer("PAIEMENT_ECHOUE", "Paiement", paiement.getIdPaiement(), null);
+            enregistrerHistorique(paiement, ancien, EStatutPaiement.ECHOUE, "Échec confirmé par callback Faso Arzéka");
         }
         return paiement;
     }

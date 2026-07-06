@@ -4,7 +4,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
-import org.springframework.stereotype.Service;
 import univ.gov.campusfaso.accreditations_service.dao.entity.User;
 import univ.gov.campusfaso.accreditations_service.dao.repository.UserRepository;
 
@@ -15,10 +14,16 @@ import java.util.Optional;
  * à travers son username et de retourner un UserDetails, pour
  * l'authentification et la validation.
  *
+ * NOTE : @Service est intentionnellement retiré pour éviter un conflit de
+ * beans avec AccreditationsUserDetailsService. Un seul UserDetailsService
+ * peut être enregistré dans le contexte Spring. En mode Keycloak/JWT,
+ * UserDetailsService n'est pas utilisé (Spring Security OAuth2 Resource
+ * Server gère la validation du JWT directement).
+ *
  * @author yigalpen
  */
 
-@Service
+// @Service  ← retiré pour éviter NoUniqueBeanDefinitionException
 public class MyUserDetailsServiceImpl implements UserDetailsService {
     @Autowired
     UserRepository userRepository;

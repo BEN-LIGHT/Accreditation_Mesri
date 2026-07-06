@@ -53,7 +53,7 @@ public class TypeDemandeServiceImpl implements TypeDemandeService {
 	
 	@Override
 	public TypeDemandeDTO update(Long id, TypeDemandeDTO updateTypeDemandeDTO) {
-		if (!typeDemandeRepository.existsById(id) || updateTypeDemandeDTO.getIdTypeDemande() != id) {
+		if (!typeDemandeRepository.existsById(id) || !updateTypeDemandeDTO.getIdTypeDemande().equals(id)) {
 			throw new ResourceNotFoundException(ErrorMessages.getResourceNotFoundMessage("type demande", id));
 		}
 		TypeDemande typeDemande = mapper.map(updateTypeDemandeDTO, TypeDemande.class);

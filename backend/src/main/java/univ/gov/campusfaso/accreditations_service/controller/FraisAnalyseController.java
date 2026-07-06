@@ -72,6 +72,7 @@ public class FraisAnalyseController {
         Object dev = body.get("dateEntreeVigueur");
         f.setDateEntreeVigueur(dev != null ? LocalDate.parse(dev.toString()) : LocalDate.now());
         f.setTypeDemande(td);
+        f.setOrigineDiplome((String) body.get("origineDiplome"));
 
         FraisAnalyse enregistre = repository.save(f);
         return ResponseEntity.status(HttpStatus.CREATED).body(toReponse(enregistre));
@@ -89,6 +90,7 @@ public class FraisAnalyseController {
         m.put("idFraisAnalyse", f.getIdFraisAnalyse());
         m.put("montant", f.getMontant());
         m.put("dateEntreeVigueur", f.getDateEntreeVigueur());
+        m.put("origineDiplome", f.getOrigineDiplome());
         if (f.getTypeDemande() != null) {
             m.put("idTypeDemande", f.getTypeDemande().getIdTypeDemande());
             m.put("libelleTypeDemande", f.getTypeDemande().getLibelleTypeDemande());

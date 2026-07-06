@@ -20,6 +20,13 @@ public interface UserRepository extends JpaRepository<User, Long> {
     Optional<User> findByUsername(String userName);
 
     /**
+     * recupere un utilisateur à travers son email (claim JWT Keycloak).
+     * @param email l'adresse email.
+     * @return Optional de User.
+     */
+    Optional<User> findByEmail(String email);
+
+    /**
      * verifie l'existance d'un utilisateur.
      * @param username le nom utilisateur, pouvant etre aussi l'INE.
      * @return UN BOOLEAN {true} si il existe, {false} sinon.

@@ -56,7 +56,11 @@ public class Promoteur extends AbstractAuditingEntity {
 	
 	@OneToMany(mappedBy = "promoteur", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
 	private List<Etablissement> etablissements;
-	
+
+	@OneToMany(mappedBy = "promoteur", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
+	@JsonIgnore
+	private List<Equipe> equipes;
+
 	@Enumerated(EnumType.STRING)
 	@Column(name = "type_promoteur")
 	private ETypePromoteur typePromoteur;

@@ -34,13 +34,21 @@ public final class DemandeWorkflow {
 
         TRANSITIONS.put(EStatutDemande.COMPLEMENTS_REQUIS, EnumSet.of(EStatutDemande.EN_INSTRUCTION));
 
-        TRANSITIONS.put(EStatutDemande.EN_EVALUATION, EnumSet.of(EStatutDemande.RESULTATS_UPLOADES));
+        // EN_EVALUATION a deux chemins possibles :
+        //  - le chemin agent existant (upload PV puis /finaliser) via RESULTATS_UPLOADES ;
+        //  - le chemin direct par un commissaire expert (validerParCommissaire), qui
+        //    court-circuite RESULTATS_UPLOADES.
+        TRANSITIONS.put(EStatutDemande.EN_EVALUATION, EnumSet.of(
+                EStatutDemande.RESULTATS_UPLOADES,
+                EStatutDemande.EN_COURS_ACCREDITATION,
+                EStatutDemande.REJETEE));
 
         TRANSITIONS.put(EStatutDemande.RESULTATS_UPLOADES, EnumSet.of(
                 EStatutDemande.ACCREDITEE,
                 EStatutDemande.REJETEE));
 
         // États terminaux : aucune transition sortante.
+        TRANSITIONS.put(EStatutDemande.EN_COURS_ACCREDITATION, EnumSet.noneOf(EStatutDemande.class));
         TRANSITIONS.put(EStatutDemande.ACCREDITEE, EnumSet.noneOf(EStatutDemande.class));
         TRANSITIONS.put(EStatutDemande.REJETEE, EnumSet.noneOf(EStatutDemande.class));
     }

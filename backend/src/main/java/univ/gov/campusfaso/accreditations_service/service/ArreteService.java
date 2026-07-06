@@ -20,11 +20,14 @@ import com.itextpdf.layout.properties.TextAlignment;
 import com.itextpdf.layout.properties.UnitValue;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import univ.gov.campusfaso.accreditations_service.dao.entity.Arrete;
 import univ.gov.campusfaso.accreditations_service.dao.entity.DemandeAccreditation;
+import univ.gov.campusfaso.accreditations_service.dao.entity.RenouvellementDemande;
 import univ.gov.campusfaso.accreditations_service.dao.repository.ArreteRepository;
+import univ.gov.campusfaso.accreditations_service.dao.repository.RenouvellementDemandeRepository;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -59,6 +62,7 @@ public class ArreteService {
     private final QrCodeService qrCodeService;
     private final AuditService auditService;
     private final NotificationPublisher notificationPublisher;
+    private final RenouvellementDemandeRepository renouvellementDemandeRepository;
 
     @Value("${app.verification.base-url:https://campusfaso.bf/verifier-arrete}")
     private String urlVerificationBase;
@@ -71,12 +75,14 @@ public class ArreteService {
                          NumeroAccreditationService numeroAccreditationService,
                          QrCodeService qrCodeService,
                          AuditService auditService,
-                         NotificationPublisher notificationPublisher) {
+                         NotificationPublisher notificationPublisher,
+                         RenouvellementDemandeRepository renouvellementDemandeRepository) {
         this.arreteRepository = arreteRepository;
         this.numeroAccreditationService = numeroAccreditationService;
         this.qrCodeService = qrCodeService;
         this.auditService = auditService;
         this.notificationPublisher = notificationPublisher;
+        this.renouvellementDemandeRepository = renouvellementDemandeRepository;
     }
 
     /**
@@ -138,6 +144,18 @@ public class ArreteService {
         String urlVerification = urlVerificationBase + "?numero=" + nouveauNumero;
 
         String cheminPdf = ecrirePdf(nouveauNumero, dateSignature, dateSignature, demande, urlVerification);
+
+        // Historise le renouvellement AVANT d'écraser l'arrêté existant :
+        // jusqu'ici l'ancien numéro n'était conservé que dans le texte libre
+        // du journal d'audit, sans ligne structurée exploitable.
+        RenouvellementDemande renouvellement = new RenouvellementDemande();
+        renouvellement.setDemandeAccreditation(demande);
+        renouvellement.setLibelle("Renouvellement " + nouvelleExpiration.getYear());
+        renouvellement.setAncienNumeroAccreditation(numeroExistant);
+        renouvellement.setNouveauNumeroAccreditation(nouveauNumero);
+        renouvellement.setDateRenouvellement(java.time.Instant.now());
+        renouvellement.setRenouvelePar(acteurCourant());
+        renouvellementDemandeRepository.save(renouvellement);
 
         existant.setNumeroArrete(nouveauNumero);
         existant.setDateSignature(dateSignature);
@@ -428,6 +446,16 @@ public class ArreteService {
                 .setFontColor(GRIS_TEXTE)
                 .setTextAlignment(TextAlignment.CENTER)
                 .setMarginTop(6));
+    }
+
+    /** Login de l'utilisateur courant depuis le contexte de sécurité, "system" par défaut. */
+    private String acteurCourant() {
+        try {
+            String name = SecurityContextHolder.getContext().getAuthentication().getName();
+            return (name == null || name.isEmpty()) ? "system" : name;
+        } catch (Exception e) {
+            return "system";
+        }
     }
 
     private String concat(String... parties) {

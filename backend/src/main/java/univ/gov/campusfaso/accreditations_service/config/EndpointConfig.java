@@ -35,4 +35,14 @@ public class EndpointConfig {
 
     // --- Tableau de bord (synthèse promoteur / agent) ---
     public static final String TABLEAU_DE_BORD = "/tableau-de-bord";
+
+    // --- Équipes (diagramme : EQUIPE / Type Equipe) ---
+    public static final String TYPE_EQUIPE = "/type-equipes";
+    public static final String EQUIPE      = "/equipes";
+
+    // --- Champs dynamiques par type de demande ---
+    public static final String CHAMPS_DYNAMIQUES = "/champs-dynamiques";
+
+    // --- Sessions : catalogue de types ---
+    public static final String TYPE_SESSION = "/type-sessions";
 }

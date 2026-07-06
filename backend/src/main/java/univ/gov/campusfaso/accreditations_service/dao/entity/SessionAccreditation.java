@@ -8,6 +8,7 @@ import univ.gov.campusfaso.accreditations_service.dao.entity.enums.EEtatSession;
 
 import javax.persistence.*;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 
 @Getter
@@ -37,6 +38,21 @@ public class SessionAccreditation extends AbstractAuditingEntity {
 	private Annee annee;
 	@Enumerated(EnumType.STRING)
 	private EEtatSession etatSession;
-	
-	
+
+	/** Type de session (diagramme : "type session"), optionnel. */
+	@ManyToOne
+	@JoinColumn(name = "id_type_session")
+	private TypeSession typeSession;
+
+	/**
+	 * Types de demande couverts par cette session (lien purement informatif :
+	 * n'empêche aucun dépôt, sert juste à afficher "cette session concerne
+	 * ces types de dossiers" côté admin/promoteur/agent/commissaire).
+	 */
+	@ManyToMany
+	@JoinTable(name = "session_type_demande",
+			joinColumns = @JoinColumn(name = "id_session"),
+			inverseJoinColumns = @JoinColumn(name = "id_type_demande"))
+	private List<TypeDemande> typesDemandeCouverts = new ArrayList<>();
+
 }

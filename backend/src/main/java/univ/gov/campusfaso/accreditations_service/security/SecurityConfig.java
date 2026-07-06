@@ -2,7 +2,6 @@ package univ.gov.campusfaso.accreditations_service.security;
 
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Profile;
-import org.springframework.security.config.annotation.method.configuration.EnableGlobalMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.annotation.web.configuration.WebSecurityConfigurerAdapter;
@@ -18,13 +17,18 @@ import org.springframework.security.config.http.SessionCreationPolicy;
  * Pour activer la vraie sécurité OAuth2 (Keycloak) :
  *   -Dspring.profiles.active=dev,keycloak
  *
- * Note : @PreAuthorize est tout de même activé pour qu'on puisse coder les
- * règles métier. En mode dev les requêtes anonymes ont accès partout grâce
- * au permitAll() global, donc les @PreAuthorize sont court-circuitées.
+ * IMPORTANT : @EnableGlobalMethodSecurity est intentionnellement ABSENT ici.
+ * Si on l'activait, les @PreAuthorize sur les controllers bloqueraient toutes
+ * les requêtes anonymes avec un 403, même si .anyRequest().permitAll() est
+ * déclaré dans la chaîne de filtres HTTP.
+ * Raison : le filtre HTTP laisse passer, mais Spring AOP intercepte ensuite
+ * et refuse l'accès à l'utilisateur anonyme qui n'a aucun rôle.
+ * En mode dev, on veut un accès total sans token → @PreAuthorize désactivé.
+ * La config Keycloak (KeycloakSecurityConfig) réactive correctement les
+ * @PreAuthorize pour la production.
  */
 @Configuration
 @EnableWebSecurity
-@EnableGlobalMethodSecurity(prePostEnabled = true)
 @Profile("!keycloak")
 public class SecurityConfig extends WebSecurityConfigurerAdapter {
 

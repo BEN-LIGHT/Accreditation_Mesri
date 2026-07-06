@@ -3,8 +3,10 @@ package univ.gov.campusfaso.accreditations_service.dto;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import univ.gov.campusfaso.accreditations_service.dao.entity.enums.EAvis;
 import univ.gov.campusfaso.accreditations_service.dao.entity.enums.EStatutDemande;
 
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 
@@ -58,4 +60,26 @@ public class TableauDeBordDTO {
      * Vide pour le promoteur (non pertinent sur ses seules demandes).
      */
     private List<EvolutionMensuelleDTO> evolutionMensuelle;
+
+    /**
+     * KPI d'activité par commissaire (portée ADMIN / AGENT_INSTRUCTEUR
+     * uniquement) : nombre de dossiers affectés, évalués, taux d'évaluation.
+     * Vide pour les autres portées.
+     */
+    private List<CommissaireKpiDTO> kpiCommissaires = Collections.emptyList();
+
+    /**
+     * Nombre total de dossiers affectés au commissaire connecté
+     * (portée MES_DOSSIERS_ASSIGNES uniquement).
+     */
+    private long totalAffectations;
+
+    /** Dossiers affectés au commissaire encore en attente d'analyse. */
+    private long affectationsEnAttente;
+
+    /** Dossiers affectés au commissaire déjà évalués. */
+    private long affectationsEvaluees;
+
+    /** Répartition des avis rendus par le commissaire (FAVORABLE / DEFAVORABLE). */
+    private Map<EAvis, Long> repartitionParAvis = Collections.emptyMap();
 }

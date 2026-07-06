@@ -9,6 +9,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import univ.gov.campusfaso.accreditations_service.config.EndpointConfig;
 import univ.gov.campusfaso.accreditations_service.dto.DocumentDTO;
@@ -91,11 +92,7 @@ public class DocumentController {
 	 */
 	@GetMapping("/demande/{idDemande}")
 	public ResponseEntity<List<DocumentDTO>> getDocumentsParDemande(@PathVariable Long idDemande) {
-		List<DocumentDTO> docs = documentService.findAll().stream()
-				.filter(d -> d.getDemandeAccreditation() != null
-						&& idDemande.equals(d.getDemandeAccreditation().getIdDemandeAccreditation()))
-				.collect(java.util.stream.Collectors.toList());
-		return ResponseEntity.ok(docs);
+		return ResponseEntity.ok(documentService.findByDemande(idDemande));
 	}
 	
 	@GetMapping("/{id}")
@@ -120,5 +117,20 @@ public class DocumentController {
 	public ResponseEntity<Void> deleteDocument(@PathVariable Long id) throws ResourceNotFoundException {
 		documentService.delete(id);
 		return ResponseEntity.noContent().build();
+	}
+
+	/** Valide une pièce justificative (agent instructeur ou admin). */
+	@PostMapping("/{id}/valider")
+	@PreAuthorize("hasAnyRole('AGENT_INSTRUCTEUR', 'ADMIN')")
+	public ResponseEntity<DocumentDTO> valider(@PathVariable Long id,
+												@RequestParam(required = false) String commentaire) {
+		return ResponseEntity.ok(documentService.valider(id, commentaire));
+	}
+
+	/** Rejette une pièce justificative avec motif obligatoire (agent instructeur ou admin). */
+	@PostMapping("/{id}/rejeter")
+	@PreAuthorize("hasAnyRole('AGENT_INSTRUCTEUR', 'ADMIN')")
+	public ResponseEntity<DocumentDTO> rejeter(@PathVariable Long id, @RequestParam String motif) {
+		return ResponseEntity.ok(documentService.rejeter(id, motif));
 	}
 }

@@ -3,6 +3,8 @@ package univ.gov.campusfaso.accreditations_service.service.impl;
 import com.github.dozermapper.core.Mapper;
 import com.github.dozermapper.core.MappingException;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
@@ -10,10 +12,12 @@ import org.springframework.web.multipart.MultipartFile;
 import univ.gov.campusfaso.accreditations_service.config.EndpointConfig;
 import univ.gov.campusfaso.accreditations_service.dao.entity.*;
 import univ.gov.campusfaso.accreditations_service.dao.entity.enums.EStatut;
+import univ.gov.campusfaso.accreditations_service.dao.entity.enums.EStatutValidationDocument;
 import univ.gov.campusfaso.accreditations_service.dao.repository.*;
 import univ.gov.campusfaso.accreditations_service.dto.*;
 import univ.gov.campusfaso.accreditations_service.exception.FileNotSupportedException;
 import univ.gov.campusfaso.accreditations_service.exception.ResourceNotFoundException;
+import univ.gov.campusfaso.accreditations_service.service.AuditService;
 import univ.gov.campusfaso.accreditations_service.service.DocumentService;
 import univ.gov.campusfaso.accreditations_service.utils.DateFormatter;
 import univ.gov.campusfaso.accreditations_service.exception.DtoNullException;
@@ -29,8 +33,9 @@ import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class DocumentServiceImpl implements DocumentService {
-	
+
 	private final DocumentRepository documentRepository;
 	private final DossierSuiviRepository dossierSuiviRepository;
 	private final NotificationRepository notificationRepository;
@@ -39,6 +44,7 @@ public class DocumentServiceImpl implements DocumentService {
 	private final DateFormatter dateFormatter;
 	private final FileExtension fileExtension;
 	private final Mapper mapper;
+	private final AuditService auditService;
 	
 	@Override
 	public List<DocumentDTO> findAll() {
@@ -47,7 +53,16 @@ public class DocumentServiceImpl implements DocumentService {
 					   .map(this::mapToDTO)
 					   .collect(Collectors.toList());
 	}
-	
+
+	@Override
+	@Transactional(readOnly = true)
+	public List<DocumentDTO> findByDemande(Long idDemande) {
+		return documentRepository.findByDemandeAccreditationIdDemandeAccreditation(idDemande)
+					   .stream()
+					   .map(this::mapToDTO)
+					   .collect(Collectors.toList());
+	}
+
 	@Override
 	public DocumentDTO findById(Long id) {
 		Document document = documentRepository.findById(id)
@@ -64,8 +79,8 @@ public class DocumentServiceImpl implements DocumentService {
 		
 		Optional<Long> idDemande = Optional.ofNullable(createDocumentDTO.getDemandeAccreditation())
 										   .map(DemandeAccreditationDTO::getIdDemandeAccreditation);
-		System.out.println(idDemande);
-		
+		log.debug("Création document — idDemande={}", idDemande.orElse(null));
+
 		Optional<Long> idNotification = Optional.ofNullable(createDocumentDTO.getNotification())
 												.map(NotificationDTO::getIdNotification);
 		
@@ -79,8 +94,7 @@ public class DocumentServiceImpl implements DocumentService {
 		if (!idDemande.isPresent() && !idNotification.isPresent()) {
 			dossierSuiviRepository.findById(idDossierSuivi.get())
 					.orElseThrow(() -> new ResourceNotFoundException(ErrorMessages.getResourceNotFoundMessage("Dossier suivi ", idDossierSuivi.get())));
-			System.out.println(2);
-			
+
 		} else if (!idDemande.isPresent() && !idDossierSuivi.isPresent()) {
 			notificationRepository.findById(idNotification.get())
 					.orElseThrow(() -> new ResourceNotFoundException(ErrorMessages.getResourceNotFoundMessage("Notification ", idNotification.get())));
@@ -91,17 +105,30 @@ public class DocumentServiceImpl implements DocumentService {
 		}
 		
 		Document document = mapper.map(createDocumentDTO, Document.class);
+		// Dozer écrase le champ avec le null du DTO source (qui ne connaît pas
+		// encore l'état de validation à la création) : sans ce filet, l'INSERT
+		// viole la contrainte NOT NULL de la colonne statut_validation.
+		if (document.getStatutValidation() == null) {
+			document.setStatutValidation(EStatutValidationDocument.EN_ATTENTE);
+		}
 		document = documentRepository.save(document);
 		return mapper.map(document, DocumentDTO.class);
-		
+
 	}
-	
+
 	@Override
 	public DocumentDTO update(Long id, DocumentDTO documentDTO) {
-		if (!documentRepository.existsById(id) || documentDTO.getIdDocument() != id) {
+		Document existant = documentRepository.findById(id)
+					.orElseThrow(() -> new ResourceNotFoundException(ErrorMessages.getResourceNotFoundMessage("Document ", id)));
+		if (!documentDTO.getIdDocument().equals(id)) {
 			throw new ResourceNotFoundException(ErrorMessages.getResourceNotFoundMessage("Document ", id));
 		}
 		Document document = mapper.map(documentDTO, Document.class);
+		// Idem qu'à la création : un appelant qui ne renvoie pas le statut de
+		// validation ne doit pas effacer la décision déjà prise sur la pièce.
+		if (document.getStatutValidation() == null) {
+			document.setStatutValidation(existant.getStatutValidation());
+		}
 		document = documentRepository.save(document);
 		return mapToDTO(document);
 	}
@@ -211,7 +238,43 @@ public class DocumentServiceImpl implements DocumentService {
 		document.setLastModifiedDate(Instant.now());
 		documentRepository.save(document);
 	}
-	
+
+	@Override
+	public DocumentDTO valider(Long id, String commentaire) {
+		Document document = documentRepository.findById(id)
+									.orElseThrow(() -> new ResourceNotFoundException(ErrorMessages.getResourceNotFoundMessage("Document ", id)));
+		document.setStatutValidation(EStatutValidationDocument.VALIDEE);
+		document.setCommentaireValidation(commentaire);
+		document.setValidePar(acteurCourant());
+		document.setDateValidation(Instant.now());
+		document = documentRepository.save(document);
+		auditService.tracer("PIECE_VALIDEE", "Document", id, commentaire);
+		return mapToDTO(document);
+	}
+
+	@Override
+	public DocumentDTO rejeter(Long id, String motif) {
+		Document document = documentRepository.findById(id)
+									.orElseThrow(() -> new ResourceNotFoundException(ErrorMessages.getResourceNotFoundMessage("Document ", id)));
+		document.setStatutValidation(EStatutValidationDocument.REJETEE);
+		document.setCommentaireValidation(motif);
+		document.setValidePar(acteurCourant());
+		document.setDateValidation(Instant.now());
+		document = documentRepository.save(document);
+		auditService.tracer("PIECE_REJETEE", "Document", id, motif);
+		return mapToDTO(document);
+	}
+
+	/** Login de l'utilisateur courant depuis le contexte de sécurité, "system" par défaut. */
+	private String acteurCourant() {
+		try {
+			String name = SecurityContextHolder.getContext().getAuthentication().getName();
+			return (name == null || name.isEmpty()) ? "system" : name;
+		} catch (Exception e) {
+			return "system";
+		}
+	}
+
 	private DocumentDTO mapToDTO(Document document) {
 		DocumentDTO dto = new DocumentDTO();
 		if (document != null) {

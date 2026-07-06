@@ -55,6 +55,13 @@ public class Paiement extends AbstractAuditingEntity {
     @JoinColumn(name = "id_demande_accreditation", unique = true)
     private DemandeAccreditation demandeAccreditation;
 
+    /** Libellé et description libres (diagramme), affichables sur un reçu. */
+    @Column(name = "libelle", length = 255)
+    private String libelle;
+
+    @Column(name = "description", length = 1000)
+    private String description;
+
     /**
      * URL de redirection vers la page de paiement hébergée par Faso Arzéka.
      * Non persistée : elle n'a de sens qu'au moment de l'initiation, pour être

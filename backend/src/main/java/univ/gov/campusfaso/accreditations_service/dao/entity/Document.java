@@ -5,6 +5,8 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import univ.gov.campusfaso.accreditations_service.dao.entity.enums.EStatutValidationDocument;
+
 import javax.persistence.*;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -29,7 +31,20 @@ public class Document extends AbstractAuditingEntity {
 	
 	@Column(name = "lien_document")
 	private String lienDocument;
-	
+
+	@Enumerated(EnumType.STRING)
+	@Column(name = "statut_validation", nullable = false)
+	private EStatutValidationDocument statutValidation = EStatutValidationDocument.EN_ATTENTE;
+
+	@Column(name = "commentaire_validation", length = 1000)
+	private String commentaireValidation;
+
+	@Column(name = "valide_par", length = 100)
+	private String validePar;
+
+	@Column(name = "date_validation")
+	private Instant dateValidation;
+
 	@ManyToOne(optional = false)
 	@JoinColumn(name = "id_type_document")
 	private TypeDocument typeDocument;

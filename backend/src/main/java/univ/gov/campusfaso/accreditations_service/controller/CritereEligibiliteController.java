@@ -8,6 +8,7 @@ import univ.gov.campusfaso.accreditations_service.config.EndpointConfig;
 import univ.gov.campusfaso.accreditations_service.dao.entity.CritereEligibilite;
 import univ.gov.campusfaso.accreditations_service.dao.entity.TypeDemande;
 import univ.gov.campusfaso.accreditations_service.dao.entity.enums.ENiveauCritere;
+import univ.gov.campusfaso.accreditations_service.dao.entity.enums.ETypeCritere;
 import univ.gov.campusfaso.accreditations_service.dao.repository.CritereEligibiliteRepository;
 import univ.gov.campusfaso.accreditations_service.dao.repository.TypeDemandeRepository;
 
@@ -85,6 +86,10 @@ public class CritereEligibiliteController {
         c.setDateEntreeVigueur(dev != null ? LocalDate.parse(dev.toString()) : LocalDate.now());
         c.setActif(body.get("actif") == null || Boolean.TRUE.equals(body.get("actif")));
         c.setTypeDemande(td);
+        Object typeCritereRaw = body.get("typeCritere");
+        if (typeCritereRaw != null) {
+            c.setTypeCritere(ETypeCritere.valueOf(typeCritereRaw.toString()));
+        }
 
         CritereEligibilite enregistre = repository.save(c);
         return ResponseEntity.status(HttpStatus.CREATED).body(toReponse(enregistre));
@@ -108,6 +113,7 @@ public class CritereEligibiliteController {
         m.put("libelle", c.getLibelle());
         m.put("categorie", c.getCategorie());
         m.put("niveau", c.getNiveau());
+        m.put("typeCritere", c.getTypeCritere());
         m.put("dateEntreeVigueur", c.getDateEntreeVigueur());
         m.put("actif", c.isActif());
         if (c.getTypeDemande() != null) {

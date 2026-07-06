@@ -30,6 +30,12 @@ public class EtablissementDTO {
 	private String dateCreationString;
 	private String lienArreteCreation;
 	private EStatutEtablissement statutEtablissement;
+	/**
+	 * Boolean (et non boolean primitif) : permet de distinguer "non fourni
+	 * par l'appelant" (null) de "explicitement à false", pour ne pas écraser
+	 * silencieusement la valeur par défaut (true) à la création.
+	 */
+	private Boolean estActif;
 	private PromoteurDTO promoteur;
 	private TypeEtablissementDTO typeEtablissement;
 	private TypeRechercheDTO typeRecherche;

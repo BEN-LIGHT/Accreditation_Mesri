@@ -143,6 +143,23 @@ public class PaiementController {
         return ResponseEntity.ok(reponse);
     }
 
+    /** Historique des changements de statut du paiement d'une demande. */
+    @GetMapping("/{idDemande}/historique")
+    @PreAuthorize("hasAnyRole('PROMOTEUR', 'AGENT_INSTRUCTEUR', 'ADMIN')")
+    public ResponseEntity<java.util.List<Map<String, Object>>> historique(@PathVariable Long idDemande) {
+        java.util.List<Map<String, Object>> reponse = paiementService.obtenirHistorique(idDemande).stream()
+                .map(h -> {
+                    Map<String, Object> ligne = new LinkedHashMap<>();
+                    ligne.put("ancienStatut", h.getAncienStatut());
+                    ligne.put("nouveauStatut", h.getNouveauStatut());
+                    ligne.put("dateChangement", h.getDateChangement());
+                    ligne.put("commentaire", h.getCommentaire());
+                    return ligne;
+                })
+                .collect(java.util.stream.Collectors.toList());
+        return ResponseEntity.ok(reponse);
+    }
+
     /** Extrait la référence d'un corps de callback JSON (clés usuelles). */
     private String extraireReference(String corpsBrut) {
         if (corpsBrut == null || corpsBrut.trim().isEmpty()) return null;

@@ -1,0 +1,346 @@
+{
+  "info": {
+    "_postman_id": "a7b3c2d8-1e4f-4a8b-9c3d-mesri-2026",
+    "name": "Accréditation MESRI/DGRI",
+    "description": "Collection complète des endpoints de la plateforme d'accréditation des établissements privés de recherche (cahier des charges v4.0, juin 2025).\n\nUtilisation :\n1. Importer le fichier environnement « Accreditation_MESRI.postman_environment.json ».\n2. Sélectionner l'environnement « Local » dans Postman.\n3. (Optionnel) Coller le token Keycloak dans la variable {{token}}.\n4. Dérouler les dossiers dans l'ordre proposé pour tester un scénario complet.\n\nScénario suggéré (test du workflow de bout en bout) :\n  - Catalogues  → vérifier que les types de demande sont seedés\n  - Promoteurs  → créer un promoteur\n  - Établissements → créer un établissement lié\n  - Demandes    → créer un brouillon\n  - Workflow    → soumettre / instruire / transmettre / upload / finaliser\n  - Arrêtés     → télécharger le PDF généré\n  - Répertoire  → vérifier l'apparition de l'établissement accrédité",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+  },
+  "item": [
+    {
+      "name": "00 — Catalogues (référentiels)",
+      "item": [
+        {
+          "name": "GET /type-demandes",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/dgri-accreditations/type-demandes", "host": ["{{baseUrl}}"], "path": ["dgri-accreditations", "type-demandes"] }
+          }
+        },
+        {
+          "name": "GET /type-documents",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/dgri-accreditations/type-documents", "host": ["{{baseUrl}}"], "path": ["dgri-accreditations", "type-documents"] }
+          }
+        },
+        {
+          "name": "GET /type-etablissements",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/dgri-accreditations/type-etablissements", "host": ["{{baseUrl}}"], "path": ["dgri-accreditations", "type-etablissements"] }
+          }
+        },
+        {
+          "name": "GET /type-recherches",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/dgri-accreditations/type-recherches", "host": ["{{baseUrl}}"], "path": ["dgri-accreditations", "type-recherches"] }
+          }
+        },
+        {
+          "name": "GET /annees",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/dgri-accreditations/annees", "host": ["{{baseUrl}}"], "path": ["dgri-accreditations", "annees"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "10 — Promoteurs",
+      "item": [
+        {
+          "name": "GET /promoteurs",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/dgri-accreditations/promoteurs", "host": ["{{baseUrl}}"], "path": ["dgri-accreditations", "promoteurs"] }
+          }
+        },
+        {
+          "name": "POST /promoteurs (créer)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "  pm.environment.set('idPromoteur', pm.response.json().idPromoteur);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nomPromoteur\": \"Ouédraogo\",\n  \"prenomPromoteur\": \"Bensaad\",\n  \"telephone\": \"+22670000000\",\n  \"gradePromoteur\": \"Pr\",\n  \"national\": true,\n  \"email\": \"bensaad@test.bf\",\n  \"adresse\": \"Ouagadougou\",\n  \"typePromoteur\": \"PHYSIQUE\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/dgri-accreditations/promoteurs", "host": ["{{baseUrl}}"], "path": ["dgri-accreditations", "promoteurs"] }
+          }
+        },
+        {
+          "name": "GET /promoteurs/{id}",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/dgri-accreditations/promoteurs/{{idPromoteur}}", "host": ["{{baseUrl}}"], "path": ["dgri-accreditations", "promoteurs", "{{idPromoteur}}"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "20 — Établissements",
+      "item": [
+        {
+          "name": "GET /etablissements",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/dgri-accreditations/etablissements", "host": ["{{baseUrl}}"], "path": ["dgri-accreditations", "etablissements"] }
+          }
+        },
+        {
+          "name": "POST /etablissements (créer)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "  pm.environment.set('idEtablissement', pm.response.json().idEtablissement);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nomEtablissement\": \"Institut de recherche démo\",\n  \"sigle\": \"IRD\",\n  \"statutJuridique\": \"SARL\",\n  \"region\": \"Centre\",\n  \"province\": \"Kadiogo\",\n  \"commune\": \"Ouagadougou\",\n  \"adresseEtablissement\": \"Avenue Kwame N'Krumah\",\n  \"telephoneEtablissement\": \"+22625000000\",\n  \"emailEtablissement\": \"contact@ird-demo.bf\",\n  \"dateCreation\": \"2026-01-01\",\n  \"promoteur\": { \"idPromoteur\": {{idPromoteur}} },\n  \"typeEtablissement\": { \"idTypeEtablissement\": 1 },\n  \"typeRecherche\": { \"idTypeRecherche\": 1 }\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/dgri-accreditations/etablissements", "host": ["{{baseUrl}}"], "path": ["dgri-accreditations", "etablissements"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "30 — Demandes d'accréditation",
+      "item": [
+        {
+          "name": "GET /demande-accreditations",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/dgri-accreditations/demande-accreditations", "host": ["{{baseUrl}}"], "path": ["dgri-accreditations", "demande-accreditations"] }
+          }
+        },
+        {
+          "name": "POST /demande-accreditations/simpleCreation",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "  pm.environment.set('idDemande', pm.response.json().idDemandeAccreditation);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"libelleDemande\": \"Demande de création — IRD\",\n  \"statutDemande\": \"BROUILLON\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/dgri-accreditations/demande-accreditations/simpleCreation", "host": ["{{baseUrl}}"], "path": ["dgri-accreditations", "demande-accreditations", "simpleCreation"] }
+          }
+        },
+        {
+          "name": "GET /demande-accreditations/{id}",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/dgri-accreditations/demande-accreditations/{{idDemande}}", "host": ["{{baseUrl}}"], "path": ["dgri-accreditations", "demande-accreditations", "{{idDemande}}"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "40 — Workflow (transitions)",
+      "description": "Chaque endpoint correspond à une transition de la state machine DemandeWorkflow. L'ordre nominal est : soumettre → prendre-en-instruction → transmettre-commission → uploader-resultats → finaliser.",
+      "item": [
+        {
+          "name": "POST /workflow/.../soumettre",
+          "request": {
+            "method": "POST",
+            "url": { "raw": "{{baseUrl}}/dgri-accreditations/workflow/demandes/{{idDemande}}/soumettre", "host": ["{{baseUrl}}"], "path": ["dgri-accreditations", "workflow", "demandes", "{{idDemande}}", "soumettre"] }
+          }
+        },
+        {
+          "name": "POST /workflow/.../prendre-en-instruction",
+          "request": {
+            "method": "POST",
+            "url": { "raw": "{{baseUrl}}/dgri-accreditations/workflow/demandes/{{idDemande}}/prendre-en-instruction", "host": ["{{baseUrl}}"], "path": ["dgri-accreditations", "workflow", "demandes", "{{idDemande}}", "prendre-en-instruction"] }
+          }
+        },
+        {
+          "name": "POST /workflow/.../demander-complements",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"motif\": \"Le diplôme du responsable est manquant.\" }"
+            },
+            "url": { "raw": "{{baseUrl}}/dgri-accreditations/workflow/demandes/{{idDemande}}/demander-complements", "host": ["{{baseUrl}}"], "path": ["dgri-accreditations", "workflow", "demandes", "{{idDemande}}", "demander-complements"] }
+          }
+        },
+        {
+          "name": "POST /workflow/.../soumettre-complements",
+          "request": {
+            "method": "POST",
+            "url": { "raw": "{{baseUrl}}/dgri-accreditations/workflow/demandes/{{idDemande}}/soumettre-complements", "host": ["{{baseUrl}}"], "path": ["dgri-accreditations", "workflow", "demandes", "{{idDemande}}", "soumettre-complements"] }
+          }
+        },
+        {
+          "name": "POST /workflow/.../transmettre-commission",
+          "request": {
+            "method": "POST",
+            "url": { "raw": "{{baseUrl}}/dgri-accreditations/workflow/demandes/{{idDemande}}/transmettre-commission", "host": ["{{baseUrl}}"], "path": ["dgri-accreditations", "workflow", "demandes", "{{idDemande}}", "transmettre-commission"] }
+          }
+        },
+        {
+          "name": "POST /workflow/.../uploader-resultats?avis=FAVORABLE",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/dgri-accreditations/workflow/demandes/{{idDemande}}/uploader-resultats?avis=FAVORABLE",
+              "host": ["{{baseUrl}}"],
+              "path": ["dgri-accreditations", "workflow", "demandes", "{{idDemande}}", "uploader-resultats"],
+              "query": [{ "key": "avis", "value": "FAVORABLE" }]
+            }
+          }
+        },
+        {
+          "name": "POST /workflow/.../finaliser?favorable=true",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/dgri-accreditations/workflow/demandes/{{idDemande}}/finaliser?favorable=true",
+              "host": ["{{baseUrl}}"],
+              "path": ["dgri-accreditations", "workflow", "demandes", "{{idDemande}}", "finaliser"],
+              "query": [{ "key": "favorable", "value": "true" }]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "50 — Paiement (Faso Arzéka)",
+      "item": [
+        {
+          "name": "POST /paiements/initier",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/dgri-accreditations/paiements/initier?idDemande={{idDemande}}&mode=MOBILE_MONEY",
+              "host": ["{{baseUrl}}"],
+              "path": ["dgri-accreditations", "paiements", "initier"],
+              "query": [
+                { "key": "idDemande", "value": "{{idDemande}}" },
+                { "key": "mode", "value": "MOBILE_MONEY" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "POST /paiements/callback (simulation)",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/dgri-accreditations/paiements/callback?reference=MOCK-xxxxxxx",
+              "host": ["{{baseUrl}}"],
+              "path": ["dgri-accreditations", "paiements", "callback"],
+              "query": [{ "key": "reference", "value": "MOCK-xxxxxxx" }]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "60 — Répertoire public",
+      "item": [
+        {
+          "name": "GET /repertoire",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/dgri-accreditations/repertoire", "host": ["{{baseUrl}}"], "path": ["dgri-accreditations", "repertoire"] }
+          }
+        },
+        {
+          "name": "GET /repertoire?region=Centre",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/dgri-accreditations/repertoire?region=Centre",
+              "host": ["{{baseUrl}}"],
+              "path": ["dgri-accreditations", "repertoire"],
+              "query": [{ "key": "region", "value": "Centre" }]
+            }
+          }
+        },
+        {
+          "name": "GET /repertoire/export.csv",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/dgri-accreditations/repertoire/export.csv", "host": ["{{baseUrl}}"], "path": ["dgri-accreditations", "repertoire", "export.csv"] }
+          }
+        },
+        {
+          "name": "GET /repertoire/export.xlsx",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/dgri-accreditations/repertoire/export.xlsx", "host": ["{{baseUrl}}"], "path": ["dgri-accreditations", "repertoire", "export.xlsx"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "70 — Arrêtés (téléchargement + vérification)",
+      "item": [
+        {
+          "name": "GET /arretes/{numero}/pdf",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/dgri-accreditations/arretes/BUR-RES-2026-0001/pdf", "host": ["{{baseUrl}}"], "path": ["dgri-accreditations", "arretes", "BUR-RES-2026-0001", "pdf"] }
+          }
+        },
+        {
+          "name": "GET /arretes/verifier/{numero}",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/dgri-accreditations/arretes/verifier/BUR-RES-2026-0001", "host": ["{{baseUrl}}"], "path": ["dgri-accreditations", "arretes", "verifier", "BUR-RES-2026-0001"] }
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8083/service/api/dgri",
+      "description": "Adresse du backend Spring Boot."
+    }
+  ]
+}

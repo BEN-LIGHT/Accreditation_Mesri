@@ -1,0 +1,103 @@
+# =====================================================================
+# Stack de développement complète : PostgreSQL, Keycloak, backend Spring
+# Boot, frontend Vite et MailHog (capture des emails de test).
+#
+# Démarrage : `docker compose up -d`
+#
+
+services:
+  # ------------------------------------------------------------------
+  # Base de données métier.
+  # ------------------------------------------------------------------
+  postgres:
+    image: postgres:15
+    container_name: mesri-postgres
+    environment:
+      POSTGRES_USER: mesri
+      POSTGRES_PASSWORD: mesri
+      POSTGRES_DB: accreditation
+    # Mappé sur 5433 côté hôte car beaucoup de machines ont déjà un
+    # Postgres local qui occupe 5432. Le backend en Docker continue
+    # à se connecter sur 'postgres:5432' (réseau interne).
+    # Pour s'y connecter depuis l'hôte (pgAdmin, psql) : localhost:5433.
+    ports:
+      - '5433:5432'
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  # ------------------------------------------------------------------
+  # Keycloak : fournisseur d'identité (SSO Campus Faso).
+  # En mode développement, importe automatiquement le realm 'mesri'.
+  # ------------------------------------------------------------------
+  keycloak:
+    image: quay.io/keycloak/keycloak:25.0
+    container_name: mesri-keycloak
+    # --spi-theme-cache-* à false : en dev, les modifs du thème 'mesri' sont
+    # prises en compte sans rebuild ni redémarrage (rafraîchir la page suffit).
+    command:
+      - 'start-dev'
+      - '--import-realm'
+      - '--spi-theme-cache-themes=false'
+      - '--spi-theme-cache-templates=false'
+    environment:
+      KEYCLOAK_ADMIN: admin
+      KEYCLOAK_ADMIN_PASSWORD: admin
+    ports:
+      - '8080:8080'
+    volumes:
+      - ./keycloak/realm-mesri.json:/opt/keycloak/data/import/realm-mesri.json:ro
+      # Thèmes personnalisés (login 'mesri').
+      - ./keycloak/themes:/opt/keycloak/themes:ro
+
+  # ------------------------------------------------------------------
+  # MailHog : serveur SMTP local + interface web (port 8025) pour voir
+  # les emails envoyés par la plateforme en dev. Rien n'est envoyé à
+  # l'extérieur.
+  # ------------------------------------------------------------------
+  mailhog:
+    image: mailhog/mailhog:latest
+    container_name: mesri-mailhog
+    ports:
+      - '1025:1025'
+      - '8025:8025'
+
+  # ------------------------------------------------------------------
+  # API Spring Boot.
+  # ------------------------------------------------------------------
+  backend:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.backend
+    container_name: mesri-backend
+    depends_on:
+      - postgres
+      - keycloak
+      - mailhog
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/accreditation
+      SPRING_DATASOURCE_USERNAME: mesri
+      SPRING_DATASOURCE_PASSWORD: mesri
+      SPRING_MAIL_HOST: mailhog
+      SPRING_MAIL_PORT: 1025
+    ports:
+      - '8083:8083'
+
+  # ------------------------------------------------------------------
+  # Application React (Vite dev server).
+  # ------------------------------------------------------------------
+  frontend:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.frontend
+    container_name: mesri-frontend
+    depends_on:
+      - backend
+    environment:
+      VITE_KEYCLOAK_URL: http://localhost:8080
+      VITE_KEYCLOAK_REALM: mesri
+      VITE_KEYCLOAK_CLIENT_ID: accreditation-frontend
+    ports:
+      - '5173:5173'
+
+volumes:
+  postgres_data:

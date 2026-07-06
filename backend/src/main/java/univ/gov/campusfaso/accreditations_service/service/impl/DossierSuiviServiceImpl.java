@@ -64,7 +64,7 @@ public class DossierSuiviServiceImpl implements DossierSuiviService {
 	
 	@Override
 	public DossierSuiviDTO update(Long id, DossierSuiviDTO updateDossierSuiviDTO) {
-		if (!dossierSuiviRepository.existsById(id) || updateDossierSuiviDTO.getIdDossierSuivi() != id) {
+		if (!dossierSuiviRepository.existsById(id) || !updateDossierSuiviDTO.getIdDossierSuivi().equals(id)) {
 			throw new ResourceNotFoundException(ErrorMessages.getResourceNotFoundMessage("Dossier suivi ", id));
 		}
 		DossierSuivi dossierSuivi = mapper.map(updateDossierSuiviDTO, DossierSuivi.class);

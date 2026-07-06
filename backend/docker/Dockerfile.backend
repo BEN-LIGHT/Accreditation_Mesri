@@ -1,0 +1,16 @@
+# Image multi-étapes : on construit le JAR dans une image Maven, puis on
+# copie uniquement le JAR final dans une image runtime légère.
+
+# ----- Étape 1 : compilation -----
+FROM maven:3.9-eclipse-temurin-17 AS build
+WORKDIR /app
+COPY backend/pom.xml ./pom.xml
+COPY backend/src ./src
+RUN mvn -B -DskipTests package
+
+# ----- Étape 2 : exécution -----
+FROM eclipse-temurin:17-jre-jammy
+WORKDIR /app
+COPY --from=build /app/target/*.jar app.jar
+EXPOSE 8083
+ENTRYPOINT ["java", "-jar", "/app/app.jar"]

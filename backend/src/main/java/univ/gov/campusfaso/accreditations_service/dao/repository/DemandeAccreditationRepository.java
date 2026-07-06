@@ -18,6 +18,15 @@ public interface DemandeAccreditationRepository extends JpaRepository<DemandeAcc
     List<DemandeAccreditation> findByPromoteur_Email(String email);
 
     /**
+     * Les autres demandes rattachées au même promoteur, hors le dossier en
+     * cours. Alimente la vue "portefeuille promoteur" côté agent instructeur
+     * (historique/renouvellements du même promoteur, visible depuis un
+     * dossier en cours d'instruction).
+     */
+    List<DemandeAccreditation> findByPromoteur_IdPromoteurAndIdDemandeAccreditationNot(
+            Long idPromoteur, Long idDemandeAccreditation);
+
+    /**
      * Nombre de demandes créées par mois sur les 12 derniers mois.
      * Retourne des lignes [periode (String "YYYY-MM"), total (Long)].
      * Utilisé pour le graphique d'évolution mensuelle du tableau de bord admin.

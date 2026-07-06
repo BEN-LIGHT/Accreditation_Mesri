@@ -63,7 +63,7 @@ public class ResponsableEtablissementServiceImpl implements ResponsableEtablisse
 	
 	@Override
 	public ResponsableEtablissementDTO update(Long id, ResponsableEtablissementDTO resp) {
-		if (!responsableEtablissementRepository.existsById(id) || resp.getIdResponsableEtablissement() != id) {
+		if (!responsableEtablissementRepository.existsById(id) || !resp.getIdResponsableEtablissement().equals(id)) {
 			throw new ResourceNotFoundException(ErrorMessages.getResourceNotFoundMessage("Responsable etablissement", id));
 		}
 		ResponsableEtablissement responsableEtablissement = mapper.map(resp, ResponsableEtablissement.class);

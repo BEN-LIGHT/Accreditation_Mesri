@@ -100,4 +100,9 @@ public class NotificationSseService {
     public static String canalAgent(String username) {
         return "AGENT:" + username;
     }
+
+    /** Canal d'un commissaire expert à partir de son email. */
+    public static String canalCommissaire(String email) {
+        return "COMMISSAIRE:" + email;
+    }
 }

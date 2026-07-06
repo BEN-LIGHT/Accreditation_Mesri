@@ -53,7 +53,7 @@ public class TypeNotificationServiceImpl implements TypeNotificationService {
 	
 	@Override
 	public TypeNotificationDTO update(Long id, TypeNotificationDTO updateTypeNotificationDTO) {
-		if (!typeNotificationRepository.existsById(id) || updateTypeNotificationDTO.getIdTypeNotification() != id) {
+		if (!typeNotificationRepository.existsById(id) || !updateTypeNotificationDTO.getIdTypeNotification().equals(id)) {
 			throw new ResourceNotFoundException(ErrorMessages.getResourceNotFoundMessage("type notification", id));
 		}
 		TypeNotification typeNotification = mapper.map(updateTypeNotificationDTO, TypeNotification.class);

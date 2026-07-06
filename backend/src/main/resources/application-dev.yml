@@ -24,7 +24,6 @@ spring:
     properties:
       hibernate:
         dialect: org.hibernate.dialect.PostgreSQL95Dialect
-        temp.use_jdbc_metadata_defaults: false
         default_schema: public
 
   datasource:

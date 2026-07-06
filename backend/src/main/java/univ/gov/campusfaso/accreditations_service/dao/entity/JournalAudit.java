@@ -51,4 +51,16 @@ public class JournalAudit {
     /** Détails libres en JSON ou texte (ancienne valeur, motif, etc.). */
     @Column(name = "details", length = 2000)
     private String details;
+
+    /** Valeur avant modification, si applicable. */
+    @Column(name = "old_value", length = 2000)
+    private String oldValue;
+
+    /** Valeur après modification, si applicable. */
+    @Column(name = "new_value", length = 2000)
+    private String newValue;
+
+    /** Adresse IP de la requête HTTP à l'origine de l'action (best-effort). */
+    @Column(name = "ip_address", length = 45)
+    private String ipAddress;
 }

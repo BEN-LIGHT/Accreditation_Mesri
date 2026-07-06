@@ -2,17 +2,14 @@ package univ.gov.campusfaso.accreditations_service.service;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.junit.jupiter.api.io.TempDir;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.test.util.ReflectionTestUtils;
 import univ.gov.campusfaso.accreditations_service.dao.entity.*;
 import univ.gov.campusfaso.accreditations_service.dao.entity.enums.*;
 import univ.gov.campusfaso.accreditations_service.dao.repository.*;
 import univ.gov.campusfaso.accreditations_service.exception.*;
 
-import java.nio.file.Path;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
@@ -56,6 +53,10 @@ class DemandeWorkflowServiceTest {
     @Mock private PaiementRepository paiementRepository;
     @Mock private CritereEligibiliteRepository critereRepository;
     @Mock private DocumentRepository documentRepository;
+    @Mock private HistoriqueStatutDemandeRepository historiqueStatutDemandeRepository;
+    @Mock private ResultatDeliberationRepository resultatDeliberationRepository;
+    @Mock private DonneeDynamiqueTemplateRepository donneeDynamiqueTemplateRepository;
+    @Mock private DonneeDynamiqueValeurRepository donneeDynamiqueValeurRepository;
 
     @InjectMocks private DemandeWorkflowService service;
 
@@ -159,18 +160,17 @@ class DemandeWorkflowServiceTest {
     // =================================================================
 
     /**
-     * Le PV est cherché sur disque sous {uploadDir}/resultats/. On pointe
-     * uploadDir vers un répertoire temporaire VIDE (pas de sous-dossier
-     * resultats) : le PV est donc absent et l'accréditation doit être refusée.
+     * Le PV est désormais formalisé en base (ResultatDeliberation) : aucune
+     * ligne pour la demande = PV absent = l'accréditation doit être refusée.
      */
     @Test
-    void finaliserDecision_favorableSansPv_levePvRequis(@TempDir Path repertoireUploads) {
-        ReflectionTestUtils.setField(service, "uploadDir", repertoireUploads.toString());
-
+    void finaliserDecision_favorableSansPv_levePvRequis() {
         DemandeAccreditation demande = brouillon(3L, typeDemande(10L));
         demande.setStatutDemande(EStatutDemande.RESULTATS_UPLOADES);
 
         when(demandeRepository.findById(3L)).thenReturn(Optional.of(demande));
+        when(resultatDeliberationRepository.existsByDemandeAccreditationIdDemandeAccreditation(3L))
+                .thenReturn(false);
 
         assertThatThrownBy(() -> service.finaliserDecision(3L, true, null))
                 .isInstanceOf(PvRequisException.class);
@@ -193,6 +193,75 @@ class DemandeWorkflowServiceTest {
 
         assertThat(demande.getStatutDemande()).isEqualTo(EStatutDemande.REJETEE);
         assertThat(demande.getMotifRejet()).isEqualTo("Dossier académiquement insuffisant");
+    }
+
+    // =================================================================
+    // Chemin alternatif — validation directe par un commissaire expert
+    // (court-circuite RESULTATS_UPLOADES, cf. DemandeWorkflow EN_EVALUATION).
+    // =================================================================
+
+    @Test
+    void validerParCommissaire_favorable_genereArreteEtPasseEnCoursAccreditation() {
+        DemandeAccreditation demande = brouillon(5L, typeDemande(10L));
+        demande.setStatutDemande(EStatutDemande.EN_EVALUATION);
+        demande.setEtablissement(new Etablissement());
+
+        Arrete arrete = new Arrete();
+        arrete.setNumeroArrete("ARR-2026-005");
+        arrete.setDateSignature(LocalDate.of(2026, 7, 6));
+        arrete.setDateExpiration(LocalDate.of(2031, 7, 6));
+
+        when(demandeRepository.findById(5L)).thenReturn(Optional.of(demande));
+        when(arreteService.genererPourDemande(demande)).thenReturn(arrete);
+
+        service.validerParCommissaire(5L, EAvis.FAVORABLE, "Dossier conforme, avis favorable.");
+
+        assertThat(demande.getStatutDemande()).isEqualTo(EStatutDemande.EN_COURS_ACCREDITATION);
+        assertThat(demande.getNumeroAccreditation()).isEqualTo("ARR-2026-005");
+        assertThat(demande.getEtablissement().getStatutEtablissement()).isEqualTo(EStatutEtablissement.OUVERT);
+    }
+
+    @Test
+    void validerParCommissaire_defavorableSansMotif_leveIllegalArgument() {
+        DemandeAccreditation demande = brouillon(6L, typeDemande(10L));
+        demande.setStatutDemande(EStatutDemande.EN_EVALUATION);
+
+        when(demandeRepository.findById(6L)).thenReturn(Optional.of(demande));
+
+        assertThatThrownBy(() -> service.validerParCommissaire(6L, EAvis.DEFAVORABLE, "   "))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThat(demande.getStatutDemande()).isEqualTo(EStatutDemande.EN_EVALUATION);
+    }
+
+    @Test
+    void validerParCommissaire_defavorableAvecMotif_passeRejetee() {
+        DemandeAccreditation demande = brouillon(7L, typeDemande(10L));
+        demande.setStatutDemande(EStatutDemande.EN_EVALUATION);
+
+        when(demandeRepository.findById(7L)).thenReturn(Optional.of(demande));
+
+        service.validerParCommissaire(7L, EAvis.DEFAVORABLE, "Dossier incomplet");
+
+        assertThat(demande.getStatutDemande()).isEqualTo(EStatutDemande.REJETEE);
+        assertThat(demande.getMotifRejet()).isEqualTo("Dossier incomplet");
+    }
+
+    /**
+     * Conséquence directe du choix "un seul commissaire décide" combiné à la
+     * notification broadcast à tous les commissaires actifs : si le dossier
+     * n'est plus EN_EVALUATION (déjà tranché par un autre commissaire), on
+     * lève une exception dédiée plutôt que la TransitionInterditeException
+     * générique.
+     */
+    @Test
+    void validerParCommissaire_dossierDejaTraite_leveDossierDejaTraiteException() {
+        DemandeAccreditation demande = brouillon(8L, typeDemande(10L));
+        demande.setStatutDemande(EStatutDemande.EN_COURS_ACCREDITATION);
+
+        when(demandeRepository.findById(8L)).thenReturn(Optional.of(demande));
+
+        assertThatThrownBy(() -> service.validerParCommissaire(8L, EAvis.FAVORABLE, "avis"))
+                .isInstanceOf(DossierDejaTraiteException.class);
     }
 
     // =================================================================

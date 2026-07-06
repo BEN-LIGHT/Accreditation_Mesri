@@ -12,6 +12,8 @@ import java.util.List;
 public class TypeRechercheDTO {
 	
 	private Long idTypeRecherche;
-	
+
 	private String libelleTypeRecherche;
+
+	private String description;
 }

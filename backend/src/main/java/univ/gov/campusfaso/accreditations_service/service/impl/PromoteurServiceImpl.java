@@ -55,7 +55,7 @@ public class PromoteurServiceImpl implements PromoteurService {
 	
 	@Override
 	public PromoteurDTO update(Long id, PromoteurDTO updatePromoteurDTO) {
-		if (!promoteurRepository.existsById(id) || updatePromoteurDTO.getIdPromoteur() != id) {
+		if (!promoteurRepository.existsById(id) || !updatePromoteurDTO.getIdPromoteur().equals(id)) {
 			throw new ResourceNotFoundException(ErrorMessages.getResourceNotFoundMessage("Promoteur", id));
 		}
 		Promoteur promoteur = mapper.map(updatePromoteurDTO, Promoteur.class);

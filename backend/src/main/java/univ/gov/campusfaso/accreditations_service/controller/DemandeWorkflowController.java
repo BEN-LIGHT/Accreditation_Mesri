@@ -204,9 +204,66 @@ public class DemandeWorkflowController {
         // 4) Transition workflow EN_EVALUATION → RESULTATS_UPLOADES
         DemandeAccreditation d = workflowService.uploaderResultats(id, avis);
 
+        // 5) Formalisation en base du PV (auteur + date fiables, cf. ResultatDeliberation)
+        workflowService.enregistrerResultatDeliberation(id, avis, cible.toString());
+
         Map<String, Object> reponse = toReponse(d);
         reponse.put("fichierResultats", cible.getFileName().toString());
         return ResponseEntity.ok(reponse);
+    }
+
+    /** Métadonnées (sans le fichier) du résultat de délibération courant d'une demande. */
+    @GetMapping("/{id}/resultat-deliberation")
+    public ResponseEntity<Map<String, Object>> resultatDeliberation(@PathVariable Long id) {
+        return workflowService.obtenirResultatDeliberation(id)
+                .map(r -> {
+                    Map<String, Object> reponse = new LinkedHashMap<>();
+                    reponse.put("decision", r.getDecision());
+                    reponse.put("motif", r.getMotif());
+                    reponse.put("uploadePar", r.getUploadePar());
+                    reponse.put("uploadeLe", r.getUploadeLe());
+                    return ResponseEntity.ok(reponse);
+                })
+                .orElse(ResponseEntity.notFound().build());
+    }
+
+    /** Historique des changements de statut d'une demande, du plus récent au plus ancien. */
+    @GetMapping("/{id}/historique")
+    public ResponseEntity<java.util.List<Map<String, Object>>> historique(@PathVariable Long id) {
+        java.util.List<Map<String, Object>> reponse = workflowService.obtenirHistorique(id).stream()
+                .map(h -> {
+                    Map<String, Object> ligne = new LinkedHashMap<>();
+                    ligne.put("ancienStatut", h.getAncienStatut());
+                    ligne.put("nouveauStatut", h.getNouveauStatut());
+                    ligne.put("dateChangement", h.getDateChangement());
+                    ligne.put("commentaire", h.getCommentaire());
+                    ligne.put("changedBy", h.getChangedBy());
+                    return ligne;
+                })
+                .collect(java.util.stream.Collectors.toList());
+        return ResponseEntity.ok(reponse);
+    }
+
+    /**
+     * Champs dynamiques (diagramme : DONNES DYNAMYQUE) applicables au type
+     * de demande du dossier, fusionnés avec les valeurs déjà soumises.
+     */
+    @GetMapping("/{id}/champs-dynamiques")
+    public ResponseEntity<java.util.List<Map<String, Object>>> champsDynamiques(@PathVariable Long id) {
+        return ResponseEntity.ok(workflowService.obtenirChampsDynamiques(id));
+    }
+
+    /**
+     * Enregistre les valeurs soumises pour les champs dynamiques du dossier.
+     * Body JSON : {"<idTemplate>": "valeur", ...}. Purement informatif —
+     * aucun champ, même obligatoire, ne bloque la soumission.
+     */
+    @PutMapping("/{id}/champs-dynamiques")
+    @PreAuthorize("hasAnyRole('PROMOTEUR', 'AGENT_INSTRUCTEUR', 'ADMIN')")
+    public ResponseEntity<Void> enregistrerChampsDynamiques(@PathVariable Long id,
+                                                             @RequestBody Map<String, String> valeurs) {
+        workflowService.enregistrerChampsDynamiques(id, valeurs);
+        return ResponseEntity.noContent().build();
     }
 
     /**
