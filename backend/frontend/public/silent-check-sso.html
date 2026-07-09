@@ -1,0 +1,13 @@
+<!--
+  Page intermédiaire utilisée par Keycloak pour vérifier silencieusement
+  l'état de la session SSO (sans rediriger l'utilisateur). Doit être
+  servie à la racine du frontend (accessible via /silent-check-sso.html).
+-->
+<!DOCTYPE html>
+<html>
+  <body>
+    <script>
+      parent.postMessage(location.href, location.origin);
+    </script>
+  </body>
+</html>

@@ -1,0 +1,24 @@
+package univ.gov.campusfaso.accreditations_service.config.errors;
+
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.EqualsAndHashCode;
+
+abstract class ApiSubError {
+
+}
+
+@Data
+@EqualsAndHashCode(callSuper = false)
+@AllArgsConstructor
+class ApiValidationError extends ApiSubError {
+    private String object;
+    private String field;
+    private Object rejectedValue;
+    private String message;
+
+    ApiValidationError(final String object, final String message) {
+        this.object = object;
+        this.message = message;
+    }
+}
