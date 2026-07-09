@@ -47,7 +47,7 @@ public class PromoteurController {
 		return ResponseEntity.ok(promoteurDTO);
 	}
 	
-	@DeleteMapping(EndpointConfig.PROMOTEUR + "/{id}")
+	@DeleteMapping("/{id}")
 	public ResponseEntity<Void> deletePromoteur(@PathVariable Long id) throws ResourceNotFoundException {
 		promoteurService.delete(id);
 		return ResponseEntity.noContent().build();
