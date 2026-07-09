@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<style>
+  body { font-family: Calibri, Arial, sans-serif; font-size: 11pt; color: #222; margin: 2.5cm; }
+  h1 { font-size: 18pt; color: #1F3864; border-bottom: 2px solid #1F3864; padding-bottom: 6px; margin-top: 24px; }
+  h2 { font-size: 14pt; color: #2E75B6; margin-top: 18px; }
+  h3 { font-size: 12pt; color: #333; margin-top: 14px; }
+  .cover { text-align: center; margin-top: 80px; margin-bottom: 80px; }
+  .cover h1 { font-size: 22pt; border: none; }
+  .cover p { font-size: 12pt; color: #555; }
+  .cover .subtitle { font-size: 14pt; color: #2E75B6; font-weight: bold; margin: 10px 0; }
+  .cover .org { font-size: 13pt; color: #1F3864; margin: 8px 0; }
+  .cover .date { font-size: 11pt; color: #888; margin-top: 20px; }
+  table { border-collapse: collapse; width: 100%; margin: 12px 0; font-size: 10pt; }
+  th { background-color: #2E75B6; color: white; padding: 7px 10px; text-align: left; }
+  td { border: 1px solid #BBCCE0; padding: 6px 10px; vertical-align: top; }
+  tr:nth-child(even) td { background-color: #EEF4FB; }
+  .note { background: #FFF8E1; border-left: 4px solid #FFC107; padding: 10px 14px; margin: 12px 0; font-size: 10pt; font-style: italic; }
+  .ok { color: #1a7c34; font-weight: bold; }
+  .warn { color: #e67e00; font-weight: bold; }
+  .ko { color: #c0392b; font-weight: bold; }
+  .toc { background: #F0F4F8; border: 1px solid #BBCCE0; padding: 14px 20px; margin: 20px 0; }
+  .toc ul { margin: 6px 0; padding-left: 20px; }
+  .toc li { margin: 4px 0; }
+  code { font-family: Consolas, monospace; background: #F0F4F8; padding: 1px 4px; font-size: 10pt; }
+  .page-break { page-break-after: always; }
+  .workflow { font-family: Consolas, monospace; font-size: 10pt; background: #F0F4F8; padding: 12px; margin: 8px 0; border-left: 3px solid #2E75B6; }
+</style>
+</head>
+<body>
+
+<!-- PAGE DE GARDE -->
+<div class="cover">
+  <p class="org">BURKINA FASO<br>Ministère de l'Enseignement Supérieur, de la Recherche et de l'Innovation<br><strong>MESRI – Direction Générale de la Recherche et de l'Innovation (DGRI)</strong></p>
+  <br><br>
+  <h1>PLATEFORME D'ACCRÉDITATION</h1>
+  <p class="subtitle">Analyse Générale et Détaillée du Projet</p>
+  <br>
+  <table style="width:70%; margin: 0 auto; border:none;">
+    <tr><td style="border:none; font-weight:bold;">Version</td><td style="border:none;">1.0</td></tr>
+    <tr><td style="border:none; font-weight:bold;">Date</td><td style="border:none;">Juin 2025</td></tr>
+    <tr><td style="border:none; font-weight:bold;">Rédigé par</td><td style="border:none;">Équipe Projet – Cellule Technique CampusFaso</td></tr>
+    <tr><td style="border:none; font-weight:bold;">Source principale</td><td style="border:none;">CDC_Accreditation_MESRI_v4.md + Code source</td></tr>
+  </table>
+  <p class="date">Burkina Faso, Ouagadougou — Juin 2025</p>
+</div>
+
+<div class="page-break"></div>
+
+<!-- SOMMAIRE -->
+<h1>Sommaire</h1>
+<div class="toc">
+  <ul>
+    <li><strong>1.</strong> Recueil des besoins fonctionnels
+      <ul>
+        <li>1.1 Contexte et problématique</li>
+        <li>1.2 Périmètre : approche semi-dématérialisée</li>
+        <li>1.3 Les acteurs et leurs besoins</li>
+        <li>1.4 Besoins fonctionnels détaillés</li>
+      </ul>
+    </li>
+    <li><strong>2.</strong> Identification des fonctionnalités
+      <ul>
+        <li>2.1 Le workflow d'accréditation</li>
+        <li>2.2 Cartographie fonctionnelle par module</li>
+        <li>2.3 Les rôles utilisateurs</li>
+        <li>2.4 Fonctionnalités présentes, partielles et absentes</li>
+      </ul>
+    </li>
+    <li><strong>3.</strong> Synthèse de l'analyse des besoins (MESRI / DGRI)
+      <ul>
+        <li>3.1 Cadre de l'analyse</li>
+        <li>3.2 Constats remontés par la DGRI</li>
+        <li>3.3 Exigence fondamentale : le semi-dématérialisé</li>
+        <li>3.4 Besoins exprimés par profil</li>
+        <li>3.5 De l'analyse aux choix de conception</li>
+      </ul>
+    </li>
+  </ul>
+</div>
+
+<div class="note">
+  <strong>Note méthodologique :</strong> Ce document est basé sur deux sources factuelles vérifiées :
+  (1) le Cahier des Charges fonctionnel <em>CDC_Accreditation_MESRI_v4.md</em> (version 4.0, juin 2025) ;
+  (2) le code source du projet (backend Spring Boot + frontend React). La section 3 est une
+  reconstruction analytique déduite du cahier des charges — elle ne constitue pas un verbatim d'entretiens.
+</div>
+
+<div class="page-break"></div>
+
+<!-- PARTIE 1 -->
+<h1>1. Recueil des besoins fonctionnels</h1>
+
+<h2>1.1 Contexte et problématique</h2>
+
+<p>Au Burkina Faso, l'accréditation des établissements privés de recherche par le MESRI est assurée
+par la <strong>Direction Générale de la Recherche et de l'Innovation (DGRI)</strong>. Ce processus est
+actuellement <strong>100 % physique</strong>, ce qui génère sept problèmes majeurs identifiés dans le
+cahier des charges (§3 – Étude de l'existant) :</p>
+
+<table>
+  <tr><th>#</th><th>Problème actuel</th><th>Besoin induit</th></tr>
+  <tr><td>1</td><td>Déplacements physiques obligatoires du promoteur pour déposer son dossier</td><td>Dépôt de demande en ligne</td></tr>
+  <tr><td>2</td><td>Traitement 100 % manuel par les agents DGRI</td><td>Instruction numérique avec suivi</td></tr>
+  <tr><td>3</td><td>Délais excessifs, aucune visibilité sur l'avancement</td><td>Workflow tracé avec statuts</td></tr>
+  <tr><td>4</td><td>Absence de notification au promoteur</td><td>Notifications multicanales automatiques</td></tr>
+  <tr><td>5</td><td>Rédaction manuelle des arrêtés (erreurs, lenteur)</td><td>Génération automatique des arrêtés officiels</td></tr>
+  <tr><td>6</td><td>Répertoire des accrédités non centralisé, peu fiable</td><td>Répertoire public unique et exportable</td></tr>
+  <tr><td>7</td><td>Absence d'archivage numérique et d'auditabilité</td><td>Stockage sécurisé + journal d'audit</td></tr>
+</table>
+
+<h2>1.2 Périmètre : approche semi-dématérialisée</h2>
+
+<p>Le cahier des charges (§0 – Note préliminaire) pose une contrainte fondamentale décidée par la
+Direction : <strong>l'évaluation par la commission d'experts et la délibération finale restent des
+processus physiques</strong>. Elles engagent une décision souveraine et collégiale qui ne sera pas
+numérisée.</p>
+
+<p>La plateforme numérise donc :</p>
+<ul>
+  <li><strong>L'amont :</strong> dépôt de la demande, paiement des frais, instruction préliminaire.</li>
+  <li><strong>L'aval :</strong> upload des résultats de la commission, génération de l'arrêté, notification, répertoire.</li>
+  <li><strong>Hors périmètre :</strong> l'évaluation de la commission et la délibération de l'autorité de validation.</li>
+</ul>
+
+<div class="note">
+  Ce choix de « semi-dématérialisation » est la décision de conception la plus structurante du projet.
+  Il explique directement l'existence de l'état <code>EN_EVALUATION</code> (hors plateforme) dans le workflow codé.
+</div>
+
+<h2>1.3 Les acteurs et leurs besoins</h2>
+
+<table>
+  <tr><th>Acteur</th><th>Espace</th><th>Besoin principal</th></tr>
+  <tr><td><strong>Promoteur</strong><br>(responsable d'établissement)</td><td>Plateforme web</td><td>Déposer et suivre sa demande en ligne, payer les frais d'analyse, recevoir les notifications, télécharger l'arrêté</td></tr>
+  <tr><td><strong>Agent instructeur DGRI</strong></td><td>Back-office</td><td>Gérer la file des dossiers soumis, demander des compléments, uploader les résultats de la commission, générer les arrêtés</td></tr>
+  <tr><td><strong>Commission d'experts</strong></td><td><em>Hors plateforme</em></td><td>Évaluer les dossiers physiquement (aucune action sur la plateforme)</td></tr>
+  <tr><td><strong>Autorité de validation</strong></td><td><em>Hors plateforme</em></td><td>Délibérer et décider (aucune action sur la plateforme)</td></tr>
+  <tr><td><strong>Administrateur DGRI</strong></td><td>Back-office admin</td><td>Paramétrer les critères d'éligibilité, les frais, les types de demande ; superviser les KPI</td></tr>
+  <tr><td><strong>MESRI / DSI</strong></td><td>—</td><td>Maîtrise d'ouvrage — validation des orientations stratégiques</td></tr>
+</table>
+
+<h2>1.4 Besoins fonctionnels détaillés (CDC §6)</h2>
+
+<table>
+  <tr><th>Réf.</th><th>Besoin fonctionnel</th><th>Description</th></tr>
+  <tr><td>BF-01</td><td>Authentification unifiée</td><td>SSO via Keycloak (OAuth2 / OIDC) pour tous les profils (Promoteur, Agent, Admin)</td></tr>
+  <tr><td>BF-02</td><td>Dépôt de demande en ligne</td><td>7 types : création, ouverture, extension, transfert de site, transfert de gestion, changement de dénomination, autorisation de diriger — avec pièces justificatives</td></tr>
+  <tr><td>BF-03</td><td>Paiement dématérialisé des frais</td><td>Via Faso Arzéka (Mobile Money, Carte bancaire) ; tarif variable selon le type de demande</td></tr>
+  <tr><td>BF-04</td><td>Instruction numérique</td><td>File de traitement, demande de compléments documentaires (avec motif), upload des résultats de commission</td></tr>
+  <tr><td>BF-05</td><td>Critères d'éligibilité paramétrables</td><td>3 niveaux : Obligatoire / Recommandé / Informatif — modifiables par l'admin sans redéploiement</td></tr>
+  <tr><td>BF-06</td><td>Génération automatique d'arrêté</td><td>Numéro unique <code>BUR-RES-AAAA-XXXX</code>, PDF avec QR Code de vérification d'authenticité</td></tr>
+  <tr><td>BF-07</td><td>Notifications automatiques multicanales</td><td>8 événements déclencheurs (soumission, compléments, transmission, résultats, décision favorable/rejet, expiration J-30) — email + temps réel</td></tr>
+  <tr><td>BF-08</td><td>Répertoire public des accrédités</td><td>Consultable et exportable (CSV / Excel), filtrable par région</td></tr>
+  <tr><td>BF-09</td><td>Journal d'audit immuable</td><td>Traçabilité de toutes les actions critiques (acteur, date, entité, détails)</td></tr>
+  <tr><td>BF-10</td><td>Tableau de bord et KPI</td><td>Synthèse par rôle (métriques demandes, graphiques évolution) et pour l'admin (KPI globaux)</td></tr>
+</table>
+
+<div class="page-break"></div>
+
+<!-- PARTIE 2 -->
+<h1>2. Identification des fonctionnalités</h1>
+
+<h2>2.1 Le workflow d'accréditation (cœur du système)</h2>
+
+<p>Le workflow est implémenté dans <code>DemandeWorkflowService.java</code> et la machine à états
+<code>DemandeWorkflow.java</code>. Il compte <strong>8 états</strong> :</p>
+
+<div class="workflow">
+BROUILLON → SOUMISE → EN_INSTRUCTION ⇄ COMPLEMENTS_REQUIS<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;→ EN_EVALUATION (hors plateforme)<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;→ RESULTATS_UPLOADES<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;→ ACCREDITEE | REJETEE
+</div>
+
+<p>Chaque transition dispose de son endpoint REST dédié (<code>/api/v1/workflow-demandes/{id}/...</code>) :
+<code>soumettre</code>, <code>prendre-en-instruction</code>, <code>demander-complements</code>,
+<code>transmettre-commission</code>, <code>uploader-resultats</code>, <code>finaliser</code>,
+<code>notifier-promoteur</code>.</p>
+
+<h2>2.2 Cartographie fonctionnelle par module</h2>
+
+<table>
+  <tr><th>Module</th><th>Statut</th><th>Détail</th></tr>
+  <tr>
+    <td><strong>Dépôt de demande</strong></td>
+    <td><span class="ok">✅ Complet</span></td>
+    <td>Formulaire React 5 étapes (Promoteur → Demande → Établissement → Pièces → Récapitulatif), sauvegarde brouillon locale (localStorage) + serveur</td>
+  </tr>
+  <tr>
+    <td><strong>Workflow d'instruction</strong></td>
+    <td><span class="ok">✅ Complet</span></td>
+    <td>File de dossiers agent, détail dossier, actions : prendre en instruction, transmettre commission, demander compléments, rejeter</td>
+  </tr>
+  <tr>
+    <td><strong>Paiement Faso Arzéka</strong></td>
+    <td><span class="ok">✅ Complet</span></td>
+    <td>Mobile Money + Carte bancaire, callback HMAC sécurisé, bascule réel/mock via <code>fasoarzeka.enabled</code></td>
+  </tr>
+  <tr>
+    <td><strong>Arrêtés PDF</strong></td>
+    <td><span class="ok">✅ Complet</span></td>
+    <td>Génération automatique (iText), numéro <code>BUR-RES-AAAA-XXXX</code>, QR Code de vérification, renouvellement</td>
+  </tr>
+  <tr>
+    <td><strong>Répertoire public</strong></td>
+    <td><span class="ok">✅ Complet</span></td>
+    <td>Liste filtrée par région, export CSV et Excel, consultation sans authentification</td>
+  </tr>
+  <tr>
+    <td><strong>Notifications</strong></td>
+    <td><span class="ok">✅ Complet</span></td>
+    <td>Email (Spring Mail) + Server-Sent Events (cloche temps réel), canaux distincts PROMOTEUR / AGENT</td>
+  </tr>
+  <tr>
+    <td><strong>Paramétrage administrateur</strong></td>
+    <td><span class="ok">✅ Complet</span></td>
+    <td>CRUD : critères d'éligibilité, frais d'analyse, types de demande, d'établissement, de recherche</td>
+  </tr>
+  <tr>
+    <td><strong>Tableau de bord</strong></td>
+    <td><span class="ok">✅ Présent</span></td>
+    <td>Métriques par rôle + graphiques admin (Recharts : camembert statuts, histogramme mensuel)</td>
+  </tr>
+  <tr>
+    <td><strong>Journal d'audit</strong></td>
+    <td><span class="ok">✅ Présent</span></td>
+    <td><code>JournalAudit</code> immuable (write-only), couverture : transitions workflow, paiements, paramétrage</td>
+  </tr>
+  <tr>
+    <td><strong>Vérification critères à la soumission</strong></td>
+    <td><span class="warn">⚠️ Partiel</span></td>
+    <td>Les critères existent en base mais ne bloquent pas techniquement la soumission (vérification non implémentée côté service)</td>
+  </tr>
+  <tr>
+    <td><strong>Renouvellement d'accréditation</strong></td>
+    <td><span class="warn">⚠️ Partiel</span></td>
+    <td>Génération d'un nouveau PDF implémentée, mais le workflow de renouvellement complet reste à finaliser</td>
+  </tr>
+  <tr>
+    <td>Évaluation détaillée par score, multi-commissions, signature numérique ministre, SMS/Push, remboursement</td>
+    <td><span class="ko">❌ Absent</span></td>
+    <td>Hors périmètre de la version actuelle</td>
+  </tr>
+</table>
+
+<h2>2.3 Les rôles utilisateurs (Keycloak)</h2>
+
+<p>Trois rôles sont définis (<code>ERole.java</code> côté backend, <code>keycloak.ts</code> côté frontend) :</p>
+
+<table>
+  <tr><th>Rôle</th><th>Espace</th><th>Pages accessibles</th><th>Périmètre de données</th></tr>
+  <tr><td><strong>PROMOTEUR</strong></td><td>Web public</td><td>Tableau de bord, Mes demandes, Dépôt, Paiement, Renouvellement</td><td>Ses propres demandes et établissements uniquement</td></tr>
+  <tr><td><strong>AGENT_INSTRUCTEUR</strong></td><td>Back-office</td><td>Tableau de bord, Instruction, Détail dossier</td><td>Toute la file des demandes SOUMISE et au-delà</td></tr>
+  <tr><td><strong>ADMIN</strong></td><td>Back-office admin</td><td>Tableau de bord admin, Paramétrage (critères, frais, types)</td><td>Accès complet + paramétrage système</td></tr>
+</table>
+
+<h2>2.4 Modèle de données principal</h2>
+
+<p>Les 21 entités JPA (répertoire <code>dao/entity/</code>) structurent le domaine métier :</p>
+
+<table>
+  <tr><th>Entité clé</th><th>Rôle métier</th></tr>
+  <tr><td><code>DemandeAccreditation</code></td><td>Agrégat racine du workflow ; porte le statut, l'avis, le numéro d'accréditation, les motifs</td></tr>
+  <tr><td><code>Etablissement</code></td><td>Établissement soumis à accréditation (identité, localisation, statut juridique)</td></tr>
+  <tr><td><code>Promoteur</code></td><td>Personne physique ou morale fondatrice</td></tr>
+  <tr><td><code>Paiement</code></td><td>Frais d'analyse (montant FCFA, mode, statut, référence Faso Arzéka)</td></tr>
+  <tr><td><code>Arrete</code></td><td>Document officiel PDF généré lors d'une décision favorable</td></tr>
+  <tr><td><code>CritereEligibilite</code></td><td>Critères paramétrables par type de demande et niveau</td></tr>
+  <tr><td><code>FraisAnalyse</code></td><td>Tarifs différenciés par type de demande et date d'entrée en vigueur</td></tr>
+  <tr><td><code>JournalAudit</code></td><td>Traçabilité immuable de toutes les actions critiques</td></tr>
+  <tr><td><code>Notification</code></td><td>Messages aux promoteurs et agents (email + SSE, statut "lu")</td></tr>
+  <tr><td><code>SessionAccreditation</code></td><td>Fenêtres temporelles d'accréditation (dates ouverture/fermeture)</td></tr>
+</table>
+
+<div class="page-break"></div>
+
+<!-- PARTIE 3 -->
+<h1>3. Synthèse de l'analyse des besoins (MESRI / DGRI)</h1>
+
+<div class="note">
+  <strong>Note de méthode :</strong> Cette section est une reconstruction analytique déduite du cahier
+  des charges (CDC §2 Acteurs et §3 Étude de l'existant). Elle représente les besoins tels qu'ils ont
+  été formalisés à l'issue des échanges avec la Direction et l'Assemblée de service du MESRI / DGRI.
+  Elle ne constitue pas un verbatim d'entretiens.
+</div>
+
+<h2>3.1 Cadre de l'analyse</h2>
+
+<p>L'analyse des besoins a réuni :</p>
+<ul>
+  <li>La <strong>Direction des Systèmes d'Information (DSI) du MESRI</strong> — maîtrise d'ouvrage,
+      orientations stratégiques et validation des choix architecturaux ;</li>
+  <li>La <strong>DGRI (Direction Générale de la Recherche et de l'Innovation)</strong> — maîtrise
+      d'usage, porteuse du processus d'accréditation au quotidien ;</li>
+  <li>Les <strong>agents instructeurs de la DGRI</strong> — utilisateurs opérationnels du
+      back-office ;</li>
+  <li>La <strong>Cellule Technique CampusFaso</strong> — maîtrise d'œuvre.</li>
+</ul>
+
+<p>L'objectif des échanges : comprendre le processus d'accréditation existant, identifier ses
+blocages et définir le périmètre de dématérialisation acceptable.</p>
+
+<h2>3.2 Constats remontés par la DGRI (l'existant)</h2>
+
+<p>Les échanges ont fait ressortir un processus entièrement physique avec les blocages suivants :</p>
+
+<table>
+  <tr><th>#</th><th>Constat formulé</th><th>Impact identifié</th></tr>
+  <tr><td>C-01</td><td>« Tout passe par le papier et le déplacement. » Le promoteur doit se déplacer à Ouagadougou pour déposer son dossier, même depuis l'intérieur du pays.</td><td>Coût et délai pour le promoteur, frein à l'accès</td></tr>
+  <tr><td>C-02</td><td>« On perd la trace des dossiers. » Aucun suivi centralisé : impossible de savoir où en est une demande sans interroger l'agent en charge.</td><td>Manque de transparence, litiges fréquents</td></tr>
+  <tr><td>C-03</td><td>« Les délais sont trop longs. » Le traitement entièrement manuel allonge les délais sans visibilité pour le promoteur.</td><td>Découragement des promoteurs, retards de création d'établissements</td></tr>
+  <tr><td>C-04</td><td>« Le promoteur n'est jamais informé. » Pas de canal de notification : le promoteur doit rappeler ou se déplacer pour connaître l'avancement.</td><td>Surcharge des agents DGRI, frustration des promoteurs</td></tr>
+  <tr><td>C-05</td><td>« Les arrêtés sont rédigés à la main. » Source d'erreurs de saisie, de lenteur et de risque sur la numérotation officielle.</td><td>Irrégularités administratives, risque juridique</td></tr>
+  <tr><td>C-06</td><td>« Il n'y a pas de répertoire fiable des accrédités. » Pas de référence centralisée consultable par le public ou les autres ministères.</td><td>Opacité, difficultés de contrôle</td></tr>
+  <tr><td>C-07</td><td>« Rien n'est archivé numériquement. » Ni mémoire des dossiers traités, ni auditabilité des décisions prises.</td><td>Pas de redevabilité, perte d'informations</td></tr>
+</table>
+
+<h2>3.3 Exigence fondamentale de la Direction : le semi-dématérialisé</h2>
+
+<p>Le point le plus structurant de l'analyse est une <strong>décision de la Direction du MESRI</strong> :
+l'évaluation des dossiers par la commission d'experts et la délibération finale par l'autorité de
+validation <strong>ne seront pas numérisées</strong>. Ces étapes engagent une décision souveraine et
+collégiale dont la légitimité repose sur le processus physique.</p>
+
+<p>Cette exigence impose à la plateforme une architecture en <strong>deux blocs connectés par un
+upload</strong> :</p>
+
+<table>
+  <tr><th>Bloc</th><th>Sur la plateforme</th><th>Hors plateforme</th></tr>
+  <tr><td><strong>Amont</strong></td><td>Dépôt, paiement, instruction préliminaire</td><td>—</td></tr>
+  <tr><td><strong>Évaluation</strong></td><td>—</td><td>Commission d'experts (physique) + délibération</td></tr>
+  <tr><td><strong>Aval</strong></td><td>Upload résultats, génération arrêté, notification, répertoire</td><td>—</td></tr>
+</table>
+
+<h2>3.4 Besoins exprimés par profil</h2>
+
+<h3>Direction / Administration (MESRI DSI)</h3>
+<ul>
+  <li>Garder la maîtrise sur les critères d'éligibilité et les frais, <strong>sans dépendre de l'équipe technique</strong> pour les modifier (d'où le CRUD admin paramétrable).</li>
+  <li>Disposer de <strong>KPI et tableaux de bord</strong> pour piloter l'activité d'accréditation.</li>
+  <li>Garantir la <strong>redevabilité</strong> grâce à un journal d'audit immuable.</li>
+  <li>Assurer la <strong>cohérence de la numérotation officielle</strong> des arrêtés (format national normalisé).</li>
+</ul>
+
+<h3>DGRI / Agents instructeurs</h3>
+<ul>
+  <li>Une <strong>file de traitement</strong> claire des dossiers soumis, avec filtrage par statut.</li>
+  <li>Pouvoir <strong>demander des compléments</strong> documentaires au promoteur, avec motif justifié.</li>
+  <li>Un mécanisme simple pour <strong>uploader les résultats</strong> de la commission après délibération physique.</li>
+  <li>La <strong>génération automatique</strong> de l'arrêté dès la décision favorable saisie.</li>
+</ul>
+
+<h3>Promoteurs (besoins relayés)</h3>
+<ul>
+  <li><strong>Dépôt en ligne</strong> sans déplacement, avec un formulaire guidé multi-étapes.</li>
+  <li><strong>Suivi en temps réel</strong> du statut de sa demande.</li>
+  <li><strong>Notifications automatiques</strong> à chaque étape importante.</li>
+  <li><strong>Paiement dématérialisé</strong> des frais d'analyse (Mobile Money, carte bancaire).</li>
+  <li>Récupération de l'<strong>arrêté en PDF</strong> avec QR Code de vérification d'authenticité.</li>
+</ul>
+
+<h2>3.5 De l'analyse aux choix de conception</h2>
+
+<table>
+  <tr><th>Besoin / Contrainte remonté</th><th>Réponse technique retenue</th><th>Justification</th></tr>
+  <tr><td>Authentification unifiée multi-profils</td><td>Keycloak (SSO / OIDC), 3 rôles</td><td>Standard pour intégration dans l'écosystème CampusFaso</td></tr>
+  <tr><td>Délais excessifs et perte de traçabilité</td><td>Machine à états + journal d'audit</td><td>Contrôle strict des transitions, historique immuable</td></tr>
+  <tr><td>Décision physique non numérisable</td><td>Workflow semi-dématérialisé (état <code>EN_EVALUATION</code> hors plateforme)</td><td>Respect de l'exigence de la Direction</td></tr>
+  <tr><td>Paiement à distance sans infrastructure bancaire propre</td><td>Faso Arzéka (agrégateur de paiement mobile local)</td><td>Adaptation au contexte de l'Afrique de l'Ouest (Mobile Money dominant)</td></tr>
+  <tr><td>Arrêtés manuels, erreurs de numérotation</td><td>Génération PDF automatique + numéro <code>BUR-RES-AAAA-XXXX</code></td><td>Uniformité, conformité et rapidité</td></tr>
+  <tr><td>Authenticité des arrêtés vérifiable par des tiers</td><td>QR Code → page de vérification publique</td><td>Anti-falsification sans recours à la DGRI</td></tr>
+  <tr><td>Répertoire fiable sans mises à jour manuelles</td><td>Endpoint public auto-alimenté par le workflow</td><td>Le répertoire est une vue des demandes ACCREDITEES</td></tr>
+  <tr><td>Paramétrage sans redéploiement technique</td><td>CRUD admin sur critères, frais, types</td><td>Autonomie de la DGRI, maintenance allégée</td></tr>
+  <tr><td>Notifications promoteur sans action de l'agent</td><td>Email (Spring Mail) + Server-Sent Events (SSE)</td><td>Temps réel sans polling côté client</td></tr>
+</table>
+
+<div class="page-break"></div>
+
+<!-- ANNEXE -->
+<h1>Annexe – Stack technique et livrables du projet</h1>
+
+<h2>Stack technique (CDC §4)</h2>
+<table>
+  <tr><th>Composant</th><th>Technologie</th><th>Rôle</th></tr>
+  <tr><td>Frontend</td><td>React 18 + TypeScript + Vite</td><td>SPA responsive (interface promoteur, agent, admin)</td></tr>
+  <tr><td>Backend</td><td>Spring Boot (Java)</td><td>API RESTful, logique métier, workflow</td></tr>
+  <tr><td>Base de données</td><td>PostgreSQL 15</td><td>Persistance, migrations Flyway (V1 à V7)</td></tr>
+  <tr><td>Authentification</td><td>Keycloak 25 (OAuth2 / OIDC)</td><td>SSO, gestion des rôles et tokens JWT</td></tr>
+  <tr><td>Génération PDF</td><td>iText</td><td>Arrêtés officiels avec QR Code</td></tr>
+  <tr><td>Paiement</td><td>Faso Arzéka</td><td>Mobile Money + Carte bancaire (XOF / FCFA)</td></tr>
+  <tr><td>Emails</td><td>Spring Mail (MailHog en dev)</td><td>Notifications email automatiques</td></tr>
+  <tr><td>Infrastructure</td><td>Docker Compose</td><td>Déploiement unifié (BD + Keycloak + Backend + Frontend)</td></tr>
+  <tr><td>Méthodologie</td><td>SCRUM (sprints de 2 semaines)</td><td>8 sprints planifiés</td></tr>
+</table>
+
+<h2>Frais d'analyse par type de demande (en vigueur depuis juin 2025)</h2>
+<table>
+  <tr><th>Type de demande</th><th>Montant (FCFA)</th></tr>
+  <tr><td>Ouverture d'établissement</td><td>200 000</td></tr>
+  <tr><td>Création d'établissement</td><td>150 000</td></tr>
+  <tr><td>Extension</td><td>100 000</td></tr>
+  <tr><td>Transfert de site</td><td>75 000</td></tr>
+  <tr><td>Transfert de gestion</td><td>75 000</td></tr>
+  <tr><td>Changement de dénomination</td><td>50 000</td></tr>
+  <tr><td>Autorisation de diriger</td><td>40 000</td></tr>
+</table>
+
+<br><br>
+<p style="text-align: center; color: #888; font-size: 9pt;">
+  Document généré — Projet Accreditation_Mesri — MESRI / DGRI — Burkina Faso — Juin 2025
+</p>
+
+</body>
+</html>

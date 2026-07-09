@@ -1,0 +1,27 @@
+# =====================================================================
+# Bootstrap : chargé en TOUT DÉBUT de démarrage (avant application*.yml).
+#
+# Le profil par défaut est 'dev'. Pour utiliser le profil 'test' (avec
+# H2 en mémoire, sans Spring Cloud Config), lancer avec :
+#   -Dspring.profiles.active=test
+# =====================================================================
+
+server:
+  port: 8083
+
+spring:
+  application:
+    name: campusfaso-config-common,campusfaso-dgri-accreditations
+  profiles:
+    active: dev
+  config:
+    import: "optional:configserver:"
+  cloud:
+    config:
+      # Désactivé par défaut : on n'a pas besoin d'un Spring Cloud Config
+      # Server en local. À réactiver en prod via une variable d'env
+      # SPRING_CLOUD_CONFIG_ENABLED=true.
+      enabled: false
+      uri: http://localhost:8888
+      username: root
+      password: s3cr3t
