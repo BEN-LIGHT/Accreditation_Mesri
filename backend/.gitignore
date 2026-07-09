@@ -49,3 +49,7 @@ uploads/
 ### OS ###
 .DS_Store
 Thumbs.db
+
+### Fichiers de test / runtime (ne JAMAIS versionner : peuvent contenir des tokens) ###
+token.json
+**/token.json
