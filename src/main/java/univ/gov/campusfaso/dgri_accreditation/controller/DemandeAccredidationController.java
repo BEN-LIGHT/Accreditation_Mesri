@@ -19,7 +19,7 @@ import univ.gov.campusfaso.dgri_accreditation.entities.RenouvellementDemande;
 import univ.gov.campusfaso.dgri_accreditation.repositories.RenouvellementDemandeRepository;
 import univ.gov.campusfaso.dgri_accreditation.service.DemandeAccreditationService;
 
-import javax.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletRequest;
 import java.io.IOException;
 import java.util.LinkedHashMap;
 import java.util.List;

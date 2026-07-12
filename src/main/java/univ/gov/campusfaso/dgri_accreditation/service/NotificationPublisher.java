@@ -50,7 +50,7 @@ public class NotificationPublisher {
 
         // 1. Email (best-effort : EmailService avale déjà ses propres erreurs).
         if (emailPromoteur != null) {
-            emailService.envoyer(emailPromoteur, sujet, corps);
+            emailService.sendEmail(emailPromoteur, sujet, corps);
         }
 
         // 2. Notification "cloche" + push SSE (best-effort).

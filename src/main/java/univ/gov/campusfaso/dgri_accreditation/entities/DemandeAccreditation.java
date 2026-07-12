@@ -7,7 +7,7 @@ import lombok.Setter;
 import univ.gov.campusfaso.dgri_accreditation.enums.EAvis;
 import univ.gov.campusfaso.dgri_accreditation.enums.EStatutDemande;
 
-import javax.persistence.*;
+import jakarta.persistence.*;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;

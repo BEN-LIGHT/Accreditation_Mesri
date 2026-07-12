@@ -6,7 +6,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import univ.gov.campusfaso.dgri_accreditation.enums.ETypeDonnee;
 
-import javax.persistence.*;
+import jakarta.persistence.*;
 
 /**
  * Définition d'un champ dynamique de formulaire pour un type de demande

@@ -210,7 +210,7 @@ public class NotificationController {
     public ResponseEntity<Map<String, Object>> testEmail(@RequestParam String to) {
         Map<String, Object> reponse = new LinkedHashMap<>();
         try {
-            emailService.envoyerOuLever(to,
+            emailService.sendEmail(to,
                     "Test de configuration SMTP — Plateforme DGRI",
                     "Cet email confirme que l'envoi SMTP est correctement configuré.\n\n"
                             + "Si vous le recevez, la messagerie de la plateforme est opérationnelle.\n\n"

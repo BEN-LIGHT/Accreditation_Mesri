@@ -4,8 +4,8 @@ import lombok.*;
 import univ.gov.campusfaso.dgri_accreditation.entities.Promoteur;
 import univ.gov.campusfaso.dgri_accreditation.enums.ERole;
 
-import javax.persistence.EnumType;
-import javax.persistence.Enumerated;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 
 @Getter
 @Setter

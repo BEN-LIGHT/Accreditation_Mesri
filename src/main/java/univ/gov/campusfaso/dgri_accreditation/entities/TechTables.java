@@ -2,7 +2,7 @@ package univ.gov.campusfaso.dgri_accreditation.entities;
 
 import lombok.*;
 
-import javax.persistence.*;
+import jakarta.persistence.*;
 
 @Getter
 @Setter

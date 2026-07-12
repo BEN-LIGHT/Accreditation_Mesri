@@ -7,7 +7,7 @@ import univ.gov.campusfaso.dgri_accreditation.dto.DemandeAccreditationDTO;
 import univ.gov.campusfaso.dgri_accreditation.dto.DemandeResumeDTO;
 import univ.gov.campusfaso.dgri_accreditation.exceptions.DocumentIncompletException;
 
-import javax.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletRequest;
 import java.io.IOException;
 import java.util.List;
 import java.util.Map;

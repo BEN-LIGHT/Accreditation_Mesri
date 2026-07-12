@@ -6,7 +6,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-import javax.validation.Valid;
+import jakarta.validation.Valid;
 import univ.gov.campusfaso.dgri_accreditation.config.EndpointConfig;
 import univ.gov.campusfaso.dgri_accreditation.dto.ResponsableEtablissementDTO;
 import univ.gov.campusfaso.dgri_accreditation.exceptions.DtoNullException;

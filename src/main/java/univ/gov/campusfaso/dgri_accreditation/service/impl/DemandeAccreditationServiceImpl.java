@@ -23,7 +23,7 @@ import univ.gov.campusfaso.dgri_accreditation.utils.DateFormatter;
 import univ.gov.campusfaso.dgri_accreditation.exceptions.DtoNullException;
 import univ.gov.campusfaso.dgri_accreditation.utils.ErrorMessages;
 
-import javax.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletRequest;
 import java.io.IOException;
 import java.nio.file.Paths;
 import java.time.Instant;

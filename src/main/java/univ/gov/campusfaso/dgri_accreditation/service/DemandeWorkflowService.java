@@ -834,7 +834,7 @@ public class DemandeWorkflowService {
 
         // 1. Email (best-effort).
         if (emailPromoteur != null) {
-            emailService.envoyer(emailPromoteur, sujet, corps);
+            emailService.sendEmail(emailPromoteur, sujet, corps);
         }
 
         // 2. Notification dashboard + push SSE (best-effort).
@@ -909,7 +909,7 @@ public class DemandeWorkflowService {
      */
     private void notifierAgents(String sujet, String corps) {
         if (emailDgri != null && !emailDgri.trim().isEmpty()) {
-            emailService.envoyer(emailDgri, sujet, corps);
+            emailService.sendEmail(emailDgri, sujet, corps);
         }
         try {
             java.util.Map<String, Object> payload = new java.util.LinkedHashMap<>();

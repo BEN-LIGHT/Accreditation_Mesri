@@ -216,7 +216,7 @@ public class PaiementService {
 
         // Email (best-effort).
         if (promoteur.getEmail() != null) {
-            emailService.envoyer(promoteur.getEmail(), sujet, corps);
+            emailService.sendEmail(promoteur.getEmail(), sujet, corps);
         }
 
         // Notification dashboard + push SSE (best-effort).

@@ -5,7 +5,7 @@ import lombok.Getter;
 import lombok.Setter;
 import univ.gov.campusfaso.dgri_accreditation.enums.ERole;
 
-import javax.persistence.*;
+import jakarta.persistence.*;
 
 @Entity
 @Getter
