@@ -1,0 +1,22 @@
+# Contexte Docker minimal : on n'envoie que ce qui sert au build Maven.
+# (Le Dockerfile ne COPY que pom.xml et src/, mais on evite d'envoyer
+#  le reste au daemon pour accelerer le build.)
+.git/
+.idea/
+*.iml
+target/
+**/target/
+.m2/
+
+# Frontend et archives volumineuses (non concernes par l'image backend)
+frontend/
+node_modules/
+**/node_modules/
+campus-dbac/
+campus-dbac.zip
+
+# Runtime / uploads / secrets
+accreditations/uploads/
+uploads/
+token.json
+*.log

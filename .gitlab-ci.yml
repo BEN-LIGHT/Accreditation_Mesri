@@ -1,0 +1,128 @@
+# =====================================================================
+# Pipeline CI/CD — Phase 1
+#
+# Objectif : pipeline minimal mais fonctionnel. Le projet Maven vit
+# desormais A LA RACINE du depot (aplatissement de backend/ -> racine).
+#
+# Volontairement absents ici (a reintroduire en Phase 2, une fois le
+# projet equipe de jacoco/sonar) : lint de branche, SonarQube, quality
+# gate. Le pom.xml n'a ni plugin jacoco ni config sonar : les activer
+# maintenant ferait echouer le pipeline pour rien.
+# =====================================================================
+
+stages:
+  - build
+  - test
+  - package
+  - deploy
+
+variables:
+  MAVEN_OPTS: "-Dmaven.repo.local=${CI_PROJECT_DIR}/.m2/repository"
+  DOCKER_HOST: "tcp://docker:2375"
+  DOCKER_TLS_CERTDIR: ""
+  GIT_DEPTH: "0"
+
+# Le projet Maven est a la racine : plus besoin de -f backend/pom.xml.
+.default_maven: &default_maven
+  image: maven:3.9-eclipse-temurin-17
+  tags:
+    - maven
+  cache:
+    key: "maven-$CI_COMMIT_REF_SLUG"
+    paths:
+      - .m2/repository/
+
+build_job:
+  stage: build
+  <<: *default_maven
+  script:
+    - mvn -B clean compile
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_COMMIT_BRANCH == "main"'
+
+unit_test_job:
+  stage: test
+  <<: *default_maven
+  script:
+    - mvn -B test
+  artifacts:
+    when: always
+    reports:
+      junit:
+        - target/surefire-reports/TEST-*.xml
+    expire_in: 1 day
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_COMMIT_BRANCH == "main"'
+
+package_job:
+  stage: package
+  <<: *default_maven
+  script:
+    - mvn -B package -DskipTests
+  artifacts:
+    paths:
+      - target/*.jar
+    expire_in: 1 hour
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+
+# =====================================================================
+# DEPLOY (production)
+#
+# Le projet n'utilise PLUS de profils Spring : la prod est selectionnee par
+# variables d'environnement (KEYCLOAK_ENABLED=true + SPRING_DATASOURCE_* vers
+# la vraie base PostgreSQL). Sans ces variables, l'appli demarre en mode local
+# (H2 en memoire, API ouverte) — ce qui ne doit JAMAIS arriver en prod.
+#
+# Ce job construit l'image a partir du Dockerfile a la racine (contexte = racine
+# du depot), la pousse sur le registry GitLab, puis relance le conteneur avec les
+# VRAIES variables d'environnement de prod, fournies via des variables CI/CD
+# GitLab (Settings > CI/CD > Variables), PAS codees en dur ici.
+#
+# Variables CI/CD a creer par un mainteneur avant le premier deploy
+# (masquees + protegees) — voir docs/HANDOFF_DEPLOIEMENT.md :
+#   PROD_SPRING_DATASOURCE_URL, PROD_SPRING_DATASOURCE_USERNAME,
+#   PROD_SPRING_DATASOURCE_PASSWORD, PROD_KEYCLOAK_ISSUER_URI,
+#   PROD_KEYCLOAK_JWK_SET_URI, PROD_MAIL_HOST, PROD_MAIL_PORT,
+#   PROD_MAIL_USERNAME, PROD_MAIL_PASSWORD, PROD_MAIL_FROM, PROD_MAIL_DGRI
+# =====================================================================
+deploy_prod:
+  stage: deploy
+  image: docker:24.0.5
+  services:
+    - docker:24.0.5-dind
+  tags:
+    - docker-prod
+  script:
+    - echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
+    - docker build -f Dockerfile -t "$CI_REGISTRY_IMAGE/backend:$CI_COMMIT_SHORT_SHA" .
+    - docker push "$CI_REGISTRY_IMAGE/backend:$CI_COMMIT_SHORT_SHA"
+    - docker stop dgri-backend 2>/dev/null || true
+    - docker rm dgri-backend 2>/dev/null || true
+    - >
+      docker run -d --name dgri-backend --restart unless-stopped
+      -p 8083:8083
+      -e KEYCLOAK_ENABLED="true"
+      -e H2_CONSOLE_ENABLED="false"
+      -e SPRING_DATASOURCE_URL="$PROD_SPRING_DATASOURCE_URL"
+      -e SPRING_DATASOURCE_USERNAME="$PROD_SPRING_DATASOURCE_USERNAME"
+      -e SPRING_DATASOURCE_PASSWORD="$PROD_SPRING_DATASOURCE_PASSWORD"
+      -e KEYCLOAK_ISSUER_URI="$PROD_KEYCLOAK_ISSUER_URI"
+      -e KEYCLOAK_JWK_SET_URI="$PROD_KEYCLOAK_JWK_SET_URI"
+      -e MAIL_HOST="$PROD_MAIL_HOST"
+      -e MAIL_PORT="$PROD_MAIL_PORT"
+      -e MAIL_USERNAME="$PROD_MAIL_USERNAME"
+      -e MAIL_PASSWORD="$PROD_MAIL_PASSWORD"
+      -e MAIL_FROM="$PROD_MAIL_FROM"
+      -e MAIL_DGRI="$PROD_MAIL_DGRI"
+      "$CI_REGISTRY_IMAGE/backend:$CI_COMMIT_SHORT_SHA"
+  environment:
+    name: production
+    url: https://api2.campusfaso.bf:8092/service/api/dgri/swagger-ui/index.html
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: manual
+  needs:
+    - package_job
