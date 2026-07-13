@@ -21,10 +21,17 @@ variables:
   DOCKER_HOST: "tcp://docker:2375"
   DOCKER_TLS_CERTDIR: ""
   GIT_DEPTH: "0"
+  # Les tests @SpringBootTest ne dependent pas du config-server. Sans ceci, chaque
+  # demarrage de contexte attend ~9 min le timeout de l'import optional:configserver
+  # (localhost:8888 / config server distant injoignable depuis le runner). Non transmis
+  # au conteneur de prod (deploy_prod n'expose que ses -e explicites) : sans effet en prod.
+  SPRING_CLOUD_CONFIG_ENABLED: "false"
 
 # Le projet Maven est a la racine : plus besoin de -f backend/pom.xml.
+# Image JDK 21 : le pom cible Java 21 (source/target 21). Avec temurin-17 la
+# compilation echoue avec "release version 21 not supported". Aligne sur le Dockerfile.
 .default_maven: &default_maven
-  image: maven:3.9-eclipse-temurin-17
+  image: maven:3.9-eclipse-temurin-21
   tags:
     - maven
   cache:
