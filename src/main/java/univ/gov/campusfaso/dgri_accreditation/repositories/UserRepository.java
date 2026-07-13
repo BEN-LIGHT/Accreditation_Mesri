@@ -43,7 +43,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
     @Query(value = "SELECT u from User u "
             + " where (:username is null or u.username like %:username%) "
             + " and (:nom is null or u.nom like %:nom%) "
-            + " and (:prenom is null or u.prenom like %:prenom%) and u.statut = 1 "
+            + " and (:prenom is null or u.prenom like %:prenom%) and u.statut.idStatut = 1 "
             + " order by u.nom, u.prenom")
     List<User> findByMultiCritere(
             @Param("username") String username,

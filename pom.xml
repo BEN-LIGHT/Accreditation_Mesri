@@ -125,6 +125,21 @@
 			<artifactId>dozer-core</artifactId>
 			<version>6.5.0</version>
 		</dependency>
+		<!-- JAXB requis par Dozer 6.5.0 : le paquet javax.xml.bind (JAXBException, utilise
+		     au demarrage du DozerBeanMapper) a ete retire du JDK depuis Java 11. Sans ces
+		     dependances, le contexte Spring ne demarre pas sous Java 21 (NoClassDefFoundError
+		     javax/xml/bind/JAXBException). API + implementation de reference (Glassfish). -->
+		<dependency>
+			<groupId>javax.xml.bind</groupId>
+			<artifactId>jaxb-api</artifactId>
+			<version>2.3.1</version>
+		</dependency>
+		<dependency>
+			<groupId>org.glassfish.jaxb</groupId>
+			<artifactId>jaxb-runtime</artifactId>
+			<version>2.3.1</version>
+			<scope>runtime</scope>
+		</dependency>
 		<dependency>
 			<groupId>org.modelmapper</groupId>
 			<artifactId>modelmapper</artifactId>
