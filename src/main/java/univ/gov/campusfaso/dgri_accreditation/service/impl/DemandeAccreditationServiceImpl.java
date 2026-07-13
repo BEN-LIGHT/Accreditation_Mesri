@@ -30,7 +30,6 @@ import java.time.Instant;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
-import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -73,7 +72,7 @@ public class DemandeAccreditationServiceImpl implements DemandeAccreditationServ
     public List<DemandeAccreditationDTO> findAll() {
         return demandesVisiblesParRoleCourant().stream()
                 .map(this::mapToDTO)
-                .collect(Collectors.toList());
+                .toList();
     }
 
     /**
@@ -102,7 +101,7 @@ public class DemandeAccreditationServiceImpl implements DemandeAccreditationServ
             }
             return affectationsDuCommissaire(email).stream()
                     .map(AffectationDossier::getDemandeAccreditation)
-                    .collect(Collectors.toList());
+                    .toList();
         }
         return demandeAccreditationRepository.findAll();
     }
@@ -166,8 +165,7 @@ public class DemandeAccreditationServiceImpl implements DemandeAccreditationServ
             return null;
         }
         Object principal = auth.getPrincipal();
-        if (principal instanceof Jwt) {
-            Jwt jwt = (Jwt) principal;
+        if (principal instanceof Jwt jwt) {
             String email = jwt.getClaimAsString("email");
             if (email != null && !email.isEmpty()) {
                 return email;
@@ -231,7 +229,6 @@ public class DemandeAccreditationServiceImpl implements DemandeAccreditationServ
         TypeDemandeDTO typeDemandeDTO = typeDemandeService.findById(createDemandeDTO.getIdTypeDemandeAccreditation());
         TypeEtablissementDTO typeEtablissementDTO = typeEtablissementService.findById(createDemandeDTO.getIdTypeEtablissement());
         TypeRechercheDTO typeRechercheDTO = typeRechercheService.findById(createDemandeDTO.getIdTypeRecherche());
-        List<DocumentDTO> documentDTOs = createDemandeDTO.getDocumentDTOS();
 
         //Renseignement champs promoteurs
         PromoteurDTO promoteurDTO = mapper.map(createDemandeDTO, PromoteurDTO.class);
@@ -262,7 +259,6 @@ public class DemandeAccreditationServiceImpl implements DemandeAccreditationServ
         String email = (String) request.getAttribute("email");
         String nom = (String) request.getAttribute("nom");
         String prenom = (String) request.getAttribute("prenom");
-        String nomComplet = (String) request.getAttribute("nom complet");
 
         userDTO.setNom(nom);
         userDTO.setPrenom(prenom);
@@ -296,7 +292,7 @@ public class DemandeAccreditationServiceImpl implements DemandeAccreditationServ
                 .findByPromoteur_IdPromoteurAndIdDemandeAccreditationNot(idPromoteur, id)
                 .stream()
                 .map(this::toResume)
-                .collect(Collectors.toList());
+                .toList();
     }
 
     private DemandeResumeDTO toResume(DemandeAccreditation d) {

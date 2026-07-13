@@ -16,7 +16,6 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.stream.Collectors;
 
 /**
  * CRUD admin des champs dynamiques par type de demande (diagramme :
@@ -47,7 +46,7 @@ public class DonneeDynamiqueTemplateController {
         List<DonneeDynamiqueTemplate> templates = idTypeDemande != null
                 ? repository.findByTypeDemandeIdTypeDemandeOrderByOrdreAffichage(idTypeDemande)
                 : repository.findAll();
-        return ResponseEntity.ok(templates.stream().map(this::toReponse).collect(Collectors.toList()));
+        return ResponseEntity.ok(templates.stream().map(this::toReponse).toList());
     }
 
     /**

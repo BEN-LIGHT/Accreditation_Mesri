@@ -17,7 +17,6 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.stream.Collectors;
 
 /**
  * CRUD des tarifs de frais d'analyse (cahier UC05).
@@ -42,7 +41,7 @@ public class FraisAnalyseController {
     public ResponseEntity<List<Map<String, Object>>> liste() {
         List<Map<String, Object>> result = repository.findAll().stream()
                 .map(this::toReponse)
-                .collect(Collectors.toList());
+                .toList();
         return ResponseEntity.ok(result);
     }
 

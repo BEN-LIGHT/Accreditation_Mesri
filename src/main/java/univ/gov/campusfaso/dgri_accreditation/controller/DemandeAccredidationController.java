@@ -24,7 +24,6 @@ import java.io.IOException;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.stream.Collectors;
 
 @Tag(name = "DemandeAccredidation", description = "Endpoints DemandeAccredidation")
 @RestController
@@ -69,7 +68,7 @@ public class DemandeAccredidationController {
                 .findByDemandeAccreditationIdDemandeAccreditationOrderByDateRenouvellementDesc(id)
                 .stream()
                 .map(this::toReponseRenouvellement)
-                .collect(Collectors.toList());
+                .toList();
         return ResponseEntity.ok(reponse);
     }
 
@@ -150,7 +149,7 @@ public class DemandeAccredidationController {
         // correctement l'encodage et affiche les accents. On utilise
         // l'échappement ﻿ plutôt qu'un caractère littéral (fiable
         // quel que soit l'encodage du fichier source Java).
-        csv.append('﻿');
+        csv.append('\uFEFF');
         csv.append("Champ;Valeur\r\n");
         ligne(csv, "ID demande", d.getIdDemandeAccreditation());
         ligne(csv, "Libellé", d.getLibelleDemande());

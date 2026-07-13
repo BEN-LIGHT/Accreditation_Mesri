@@ -62,11 +62,7 @@ public class AuditAspect {
                 httpStatus = responseEntity.getStatusCode().value();
                 Object responseObj = responseEntity.getBody();
                 if (responseObj != null) {
-                    try {
-                        responseBody = objectMapper.writeValueAsString(responseObj);
-                    } catch (Exception e) {
-                        responseBody = responseObj.toString();
-                    }
+                    responseBody = serializeResponseBody(responseObj);
                 }
             }
         } catch (Exception e) {
@@ -84,6 +80,14 @@ public class AuditAspect {
         }
 
         return result;
+    }
+
+    private String serializeResponseBody(Object responseObj) {
+        try {
+            return objectMapper.writeValueAsString(responseObj);
+        } catch (Exception e) {
+            return responseObj.toString();
+        }
     }
 
     private void createAuditLog(

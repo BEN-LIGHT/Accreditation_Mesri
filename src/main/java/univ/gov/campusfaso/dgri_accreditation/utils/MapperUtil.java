@@ -3,7 +3,6 @@ package univ.gov.campusfaso.dgri_accreditation.utils;
 import org.modelmapper.ModelMapper;
 
 import java.util.List;
-import java.util.stream.Collectors;
 
 public class MapperUtil {
     private static final ModelMapper modelMapper = new ModelMapper();
@@ -19,13 +18,13 @@ public class MapperUtil {
     public static <E, D> List<D> mapEntityListToDtoList(List<E> entities, Class<D> dtoClass) {
         return entities.stream()
                 .map(entity -> mapEntityToDto(entity, dtoClass))
-                .collect(Collectors.toList());
+                .toList();
     }
 
     public static <D, E> List<E> mapDtoListToEntityList(List<D> dtos, Class<E> entityClass) {
         return dtos.stream()
                 .map(dto -> mapDtoToEntity(dto, entityClass))
-                .collect(Collectors.toList());
+                .toList();
     }
 
 }

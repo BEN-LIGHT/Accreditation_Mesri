@@ -1,6 +1,8 @@
 package univ.gov.campusfaso.dgri_accreditation.service.impl;
 
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import univ.gov.campusfaso.dgri_accreditation.entities.AffectationDossier;
@@ -23,7 +25,6 @@ import java.time.Instant;
 import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
-import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -36,6 +37,15 @@ public class AffectationDossierServiceImpl implements AffectationDossierService 
     private final UserRepository userRepository;
     private final AuditService auditService;
     private final DateFormatter dateFormatter;
+
+    // Auto-injection paresseuse : permet d'appeler findByCommissaire() via le proxy
+    // Spring (self.findByCommissaire(...)) plutôt que par auto-invocation directe
+    // (this), qui contournerait le proxy AOP et perdrait son @Transactional(readOnly).
+    // @Lazy casse le cycle de création du bean (le proxy n'existe pas encore
+    // au moment de la construction de l'instance qu'il proxifie).
+    @Autowired
+    @Lazy
+    private AffectationDossierService self;
 
     @Override
     public AffectationDossierDTO affecter(Long idCommissaire, Long idDemande) {
@@ -62,7 +72,7 @@ public class AffectationDossierServiceImpl implements AffectationDossierService 
         return affectationDossierRepository.findByCommissaireExpertIdOrderByDateAffectationDesc(idCommissaire)
                 .stream()
                 .map(this::toDTO)
-                .collect(Collectors.toList());
+                .toList();
     }
 
     @Override
@@ -79,10 +89,10 @@ public class AffectationDossierServiceImpl implements AffectationDossierService 
             return affectationDossierRepository.findAll()
                     .stream()
                     .map(this::toDTO)
-                    .collect(Collectors.toList());
+                    .toList();
         }
         return userRepository.findByEmail(emailCommissaire)
-                .map(user -> findByCommissaire(user.getId()))
+                .map(user -> self.findByCommissaire(user.getId()))
                 .orElse(Collections.emptyList());
     }
 

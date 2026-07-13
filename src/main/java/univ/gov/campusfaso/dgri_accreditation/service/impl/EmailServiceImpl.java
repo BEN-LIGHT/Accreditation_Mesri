@@ -80,7 +80,7 @@ public class EmailServiceImpl implements EmailService {
             mailSender.send(mimeMessage);
             log.info("Email HTML envoyé à {}", destinataire);
         } catch (Exception e) {
-            throw new RuntimeException("Erreur envoi email HTML : " + e.getMessage(), e);
+            throw new IllegalStateException("Erreur envoi email HTML : " + e.getMessage(), e);
         }
     }
 }

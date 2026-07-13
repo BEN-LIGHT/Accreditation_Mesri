@@ -9,7 +9,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 @ConfigurationProperties(prefix = "app.file-storage")
 public class FileStorageProperties {
 
-    public static final String PUBLIC_PATH_PREFIX = "/accreditations/uploads/";
+    private String publicPathPrefix = "/accreditations/uploads/";
 
     private String baseDir = "accreditations/uploads";
 
@@ -19,5 +19,5 @@ public class FileStorageProperties {
 
     private String publicBaseUrl = "";
 
-    private long maxFileSizeBytes = 10 * 1024 * 1024;
+    private long maxFileSizeBytes = 10L * 1024 * 1024;
 }

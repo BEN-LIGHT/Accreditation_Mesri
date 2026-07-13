@@ -15,7 +15,6 @@ import univ.gov.campusfaso.dgri_accreditation.utils.ErrorMessages;
 
 import java.time.Instant;
 import java.util.List;
-import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -29,7 +28,7 @@ public class TypeDocumentServiceImpl implements TypeDocumentService {
 		return typeDocumentRepository.findAll()
 					   .stream()
 					   .map(this::mapToDTO)
-					   .collect(Collectors.toList());
+					   .toList();
 	}
 	
 	@Override

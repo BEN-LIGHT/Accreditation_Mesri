@@ -4,12 +4,13 @@ import com.github.dozermapper.core.Mapper;
 import com.github.dozermapper.core.MappingException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 import org.springframework.web.multipart.MultipartFile;
-import univ.gov.campusfaso.dgri_accreditation.config.EndpointConfig;
 import univ.gov.campusfaso.dgri_accreditation.entities.*;
 import univ.gov.campusfaso.dgri_accreditation.enums.EStatut;
 import univ.gov.campusfaso.dgri_accreditation.enums.EStatutValidationDocument;
@@ -29,7 +30,6 @@ import java.io.InputStream;
 import java.nio.file.*;
 import java.time.Instant;
 import java.util.*;
-import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -45,13 +45,22 @@ public class DocumentServiceImpl implements DocumentService {
 	private final FileExtension fileExtension;
 	private final Mapper mapper;
 	private final AuditService auditService;
-	
+
+	// Auto-injection paresseuse : permet d'appeler create() via le proxy Spring
+	// (self.create(...)) plutôt que par auto-invocation directe (this.create(...)),
+	// qui contournerait le proxy AOP et rendrait son @Transactional inopérant.
+	// @Lazy casse le cycle de création du bean (le proxy n'existe pas encore
+	// au moment de la construction de l'instance qu'il proxifie).
+	@Autowired
+	@Lazy
+	private DocumentService self;
+
 	@Override
 	public List<DocumentDTO> findAll() {
 		return documentRepository.findAll()
 					   .stream()
 					   .map(this::mapToDTO)
-					   .collect(Collectors.toList());
+					   .toList();
 	}
 
 	@Override
@@ -60,7 +69,7 @@ public class DocumentServiceImpl implements DocumentService {
 		return documentRepository.findByDemandeAccreditationIdDemandeAccreditation(idDemande)
 					   .stream()
 					   .map(this::mapToDTO)
-					   .collect(Collectors.toList());
+					   .toList();
 	}
 
 	@Override
@@ -71,7 +80,7 @@ public class DocumentServiceImpl implements DocumentService {
 	}
 	
 	@Override
-	@Transactional(rollbackFor = {FileNotSupportedException.class})
+	@Transactional
 	public DocumentDTO create(DocumentDTO createDocumentDTO) {
 		if (createDocumentDTO == null) {
 			throw new DtoNullException(ErrorMessages.getDtoNullMessage());
@@ -171,20 +180,16 @@ public class DocumentServiceImpl implements DocumentService {
 			
 			// Construction du DTO pour le document
 			DocumentDTO documentDTO = new DocumentDTO();
-			String partieDeChemin = "";
-			
+
 			if (object instanceof DemandeAccreditationDTO) {
 				DemandeAccreditationDTO demandeAccreditationDTO = mapper.map(object, DemandeAccreditationDTO.class);
 				documentDTO.setDemandeAccreditation(demandeAccreditationDTO);
-				partieDeChemin = "demandes/" + demandeAccreditationDTO.getEtablissement().getNomEtablissement();
 			} else if (object instanceof DossierSuiviDTO) {
 				DossierSuiviDTO dossierSuiviDTO = mapper.map(object, DossierSuiviDTO.class);
 				documentDTO.setDossierSuivi(dossierSuiviDTO);
-				partieDeChemin = "dossierSuivis/" + dossierSuiviDTO.getEtablissement().getNomEtablissement();
 			} else {
 				NotificationDTO notificationDTO = mapper.map(object, NotificationDTO.class);
 				documentDTO.setNotification(notificationDTO);
-				partieDeChemin = "notifications/" + notificationDTO.getDemandeAccreditation().getEtablissement().getNomEtablissement();
 			}
 			
 			// Configuration du document DTO
@@ -196,7 +201,6 @@ public class DocumentServiceImpl implements DocumentService {
 				TypeDocumentDTO typeDocumentDTO = mapper.map(typeDocument, TypeDocumentDTO.class);
 				documentDTO.setTypeDocument(typeDocumentDTO);
 				//lien à modifier
-				//documentDTO.setLienDocument(EndpointConfig.DOCUMENT + "/download/" + partieDeChemin + "/" + originalFilename);
 				documentDTO.setLienDocument(uploadDirname + "\\" + originalFilename);
 				
 				// Ajout à la liste des documents valides
@@ -211,7 +215,7 @@ public class DocumentServiceImpl implements DocumentService {
 			DocumentDTO document = validDocuments.get(i); // Récupération du document valide
 			
 			try {
-				DocumentDTO createdDocument = create(document); // Appel à la méthode create pour enregistrer le document
+				DocumentDTO createdDocument = self.create(document); // Appel via le proxy pour respecter le @Transactional de create()
 				responses.add(createdDocument);
 				
 				// Sauvegarde du fichier sur le système de fichiers

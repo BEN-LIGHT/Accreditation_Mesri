@@ -85,7 +85,7 @@ public class TableauDeBordServiceImpl implements TableauDeBordService {
             mesAffectations = (email == null) ? Collections.emptyList() : affectationsDuCommissaire(email);
             demandes = mesAffectations.stream()
                     .map(AffectationDossier::getDemandeAccreditation)
-                    .collect(Collectors.toList());
+                    .toList();
             notifications = Collections.emptyList();
             portee = "MES_DOSSIERS_ASSIGNES";
         } else {
@@ -140,7 +140,7 @@ public class TableauDeBordServiceImpl implements TableauDeBordService {
                     return new CommissaireKpiDTO(commissaire.getId(), commissaire.getSpecialite(),
                             nbAffectations, nbEvaluees, taux);
                 })
-                .collect(Collectors.toList());
+                .toList();
     }
 
     /** Les 5 demandes les plus récentes (par date de création), en DTO léger. */
@@ -151,7 +151,7 @@ public class TableauDeBordServiceImpl implements TableauDeBordService {
                         Comparator.nullsLast(Comparator.naturalOrder())).reversed())
                 .limit(5)
                 .map(this::toResume)
-                .collect(Collectors.toList());
+                .toList();
     }
 
     private DemandeResumeDTO toResume(DemandeAccreditation d) {
@@ -240,8 +240,7 @@ public class TableauDeBordServiceImpl implements TableauDeBordService {
             return null;
         }
         Object principal = auth.getPrincipal();
-        if (principal instanceof Jwt) {
-            Jwt jwt = (Jwt) principal;
+        if (principal instanceof Jwt jwt) {
             String email = jwt.getClaimAsString("email");
             if (email != null && !email.isEmpty()) {
                 return email;

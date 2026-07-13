@@ -22,7 +22,6 @@ import univ.gov.campusfaso.dgri_accreditation.service.NotificationSseService;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.stream.Collectors;
 
 @Tag(name = "Notification", description = "Endpoints Notification")
 @RestController
@@ -110,7 +109,7 @@ public class NotificationController {
                             ? n.getTypeNotification().getLibelleTypeNotification()
                             : null);
             return item;
-        }).collect(Collectors.toList());
+        }).toList();
         return ResponseEntity.ok(reponse);
     }
 
@@ -140,7 +139,7 @@ public class NotificationController {
                             ? n.getTypeNotification().getLibelleTypeNotification()
                             : null);
             return item;
-        }).collect(Collectors.toList());
+        }).toList();
         return ResponseEntity.ok(reponse);
     }
 
@@ -167,7 +166,7 @@ public class NotificationController {
                             ? n.getTypeNotification().getLibelleTypeNotification()
                             : null);
             return item;
-        }).collect(Collectors.toList());
+        }).toList();
         return ResponseEntity.ok(reponse);
     }
 
@@ -212,9 +211,12 @@ public class NotificationController {
         try {
             emailService.sendEmail(to,
                     "Test de configuration SMTP — Plateforme DGRI",
-                    "Cet email confirme que l'envoi SMTP est correctement configuré.\n\n"
-                            + "Si vous le recevez, la messagerie de la plateforme est opérationnelle.\n\n"
-                            + "Plateforme d'accréditation DGRI.");
+                    """
+                    Cet email confirme que l'envoi SMTP est correctement configuré.
+
+                    Si vous le recevez, la messagerie de la plateforme est opérationnelle.
+
+                    Plateforme d'accréditation DGRI.""");
             reponse.put("statut", "OK");
             reponse.put("message", "Email envoyé à " + to);
             return ResponseEntity.ok(reponse);

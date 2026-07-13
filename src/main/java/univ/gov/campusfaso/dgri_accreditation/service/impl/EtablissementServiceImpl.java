@@ -19,7 +19,6 @@ import univ.gov.campusfaso.dgri_accreditation.utils.ErrorMessages;
 
 import java.time.Instant;
 import java.util.List;
-import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -37,7 +36,7 @@ public class EtablissementServiceImpl implements EtablissementService {
 		return etablissementRepository.findAll()
 					   .stream()
 					   .map(this::mapToDTO)
-					   .collect(Collectors.toList());
+					   .toList();
 		
 	}
 	

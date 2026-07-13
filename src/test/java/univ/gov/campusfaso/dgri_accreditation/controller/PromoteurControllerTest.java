@@ -16,7 +16,6 @@ import univ.gov.campusfaso.dgri_accreditation.service.PromoteurService;
 import java.util.List;
 
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -117,6 +116,6 @@ class PromoteurControllerTest {
         mockMvc.perform(delete(BASE + "/1"))
                 .andExpect(status().isNoContent());
 
-        verify(promoteurService).delete(eq(1L));
+        verify(promoteurService).delete(1L);
     }
 }

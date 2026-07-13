@@ -10,7 +10,7 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
-import java.util.function.Function;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
 /**
@@ -47,12 +47,12 @@ public class CritereEligibiliteService {
      * @return rapport listant les critères manquants et les avertissements
      */
     public RapportEligibilite verifier(Long idTypeDemande,
-                                       Function<CritereEligibilite, Boolean> critereSatisfait) {
+                                       Predicate<CritereEligibilite> critereSatisfait) {
         List<CritereEligibilite> tous = critereEnVigueur(idTypeDemande);
         List<CritereEligibilite> manquantsBloquants = new ArrayList<>();
         List<CritereEligibilite> avertissements = new ArrayList<>();
         for (CritereEligibilite c : tous) {
-            if (Boolean.TRUE.equals(critereSatisfait.apply(c))) {
+            if (critereSatisfait.test(c)) {
                 continue;
             }
             if (c.getNiveau() == ENiveauCritere.OBLIGATOIRE) {
@@ -65,26 +65,11 @@ public class CritereEligibiliteService {
     }
 
     /** Détail des manques constatés sur une soumission. */
-    public static final class RapportEligibilite {
-        private final List<CritereEligibilite> manquantsBloquants;
-        private final List<CritereEligibilite> avertissements;
-
-        public RapportEligibilite(List<CritereEligibilite> manquantsBloquants,
-                                  List<CritereEligibilite> avertissements) {
-            this.manquantsBloquants = manquantsBloquants;
-            this.avertissements = avertissements;
-        }
+    public record RapportEligibilite(List<CritereEligibilite> manquantsBloquants,
+                                     List<CritereEligibilite> avertissements) {
 
         public boolean estEligible() {
             return manquantsBloquants.isEmpty();
-        }
-
-        public List<CritereEligibilite> getManquantsBloquants() {
-            return manquantsBloquants;
-        }
-
-        public List<CritereEligibilite> getAvertissements() {
-            return avertissements;
         }
 
         public Set<String> libellesManquants() {

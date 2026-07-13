@@ -3,8 +3,10 @@ package univ.gov.campusfaso.dgri_accreditation.service.paiement;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
@@ -44,7 +46,7 @@ import java.util.Map;
  *       réponse : { status }
  *
  *   - Callback signé : HMAC-SHA256(corps_brut, apiSecret) en hexadécimal,
- *       transmis dans l'en-tête {EN_TETE_SIGNATURE}.
+ *       transmis dans l'en-tête "X-FasoArzeka-Signature".
  */
 @Component
 @ConditionalOnProperty(prefix = "fasoarzeka", name = "enabled", havingValue = "true")
@@ -54,7 +56,6 @@ public class FasoArzekaHttpClient implements FasoArzekaClient {
 
     // --- Points de contrat à confirmer avec la doc officielle ---
     private static final String CHEMIN_TRANSACTIONS = "/v1/transactions";
-    private static final String EN_TETE_SIGNATURE = "X-FasoArzeka-Signature";
     private static final String DEVISE = "XOF"; // Franc CFA BCEAO (FCFA)
 
     private final FasoArzekaProperties props;
@@ -72,7 +73,6 @@ public class FasoArzekaHttpClient implements FasoArzekaClient {
     }
 
     @Override
-    @SuppressWarnings("unchecked")
     public ReponseInitiation initierPaiement(BigDecimal montant,
                                              EModePaiement mode,
                                              String referenceInterne,
@@ -92,10 +92,11 @@ public class FasoArzekaHttpClient implements FasoArzekaClient {
         headers.setBearerAuth(props.getApiKey());
 
         try {
-            ResponseEntity<Map> reponse = restTemplate.postForEntity(
+            ResponseEntity<Map<String, Object>> reponse = restTemplate.exchange(
                     props.getBaseUrl() + CHEMIN_TRANSACTIONS,
+                    HttpMethod.POST,
                     new HttpEntity<>(corps, headers),
-                    Map.class);
+                    new ParameterizedTypeReference<Map<String, Object>>() {});
 
             Map<String, Object> body = reponse.getBody();
             if (body == null) {
@@ -116,16 +117,15 @@ public class FasoArzekaHttpClient implements FasoArzekaClient {
     }
 
     @Override
-    @SuppressWarnings("unchecked")
     public StatutPaiementExterne consulterStatut(String referenceExterne) {
         HttpHeaders headers = new HttpHeaders();
         headers.setBearerAuth(props.getApiKey());
         try {
-            ResponseEntity<Map> reponse = restTemplate.exchange(
+            ResponseEntity<Map<String, Object>> reponse = restTemplate.exchange(
                     props.getBaseUrl() + CHEMIN_TRANSACTIONS + "/" + referenceExterne,
-                    org.springframework.http.HttpMethod.GET,
+                    HttpMethod.GET,
                     new HttpEntity<>(headers),
-                    Map.class);
+                    new ParameterizedTypeReference<Map<String, Object>>() {});
             Map<String, Object> body = reponse.getBody();
             String statut = body != null ? premierNonNull(body, "status", "statut", "state") : null;
             return mapperStatut(statut);
@@ -164,20 +164,11 @@ public class FasoArzekaHttpClient implements FasoArzekaClient {
     /** Normalise le statut texte renvoyé par l'agrégateur. */
     private StatutPaiementExterne mapperStatut(String statut) {
         if (statut == null) return StatutPaiementExterne.EN_ATTENTE;
-        switch (statut.trim().toUpperCase()) {
-            case "SUCCESS":
-            case "COMPLETED":
-            case "PAID":
-            case "VALIDE":
-                return StatutPaiementExterne.VALIDE;
-            case "FAILED":
-            case "CANCELLED":
-            case "DECLINED":
-            case "ECHOUE":
-                return StatutPaiementExterne.ECHOUE;
-            default:
-                return StatutPaiementExterne.EN_ATTENTE;
-        }
+        return switch (statut.trim().toUpperCase()) {
+            case "SUCCESS", "COMPLETED", "PAID", "VALIDE" -> StatutPaiementExterne.VALIDE;
+            case "FAILED", "CANCELLED", "DECLINED", "ECHOUE" -> StatutPaiementExterne.ECHOUE;
+            default -> StatutPaiementExterne.EN_ATTENTE;
+        };
     }
 
     /** Première valeur non nulle parmi plusieurs clés candidates. */

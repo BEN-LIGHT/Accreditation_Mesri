@@ -186,8 +186,8 @@ public class FileManagerServiceImpl implements FileManagerService {
         if (relative.startsWith("http://") || relative.startsWith("https://")) {
             return relative;
         }
-        if (!relative.startsWith(FileStorageProperties.PUBLIC_PATH_PREFIX)) {
-            relative = FileStorageProperties.PUBLIC_PATH_PREFIX + extractRelativeKey(storedReference);
+        if (!relative.startsWith(properties.getPublicPathPrefix())) {
+            relative = properties.getPublicPathPrefix() + extractRelativeKey(storedReference);
         }
 
         String publicBaseUrl = properties.getPublicBaseUrl();
@@ -231,7 +231,7 @@ public class FileManagerServiceImpl implements FileManagerService {
     }
 
     private String buildStoredReference(FileStorageScope scope, String storedKey) {
-        return FileStorageProperties.PUBLIC_PATH_PREFIX + scope.segment() + "/" + storedKey;
+        return properties.getPublicPathPrefix() + scope.segment() + "/" + storedKey;
     }
 
     private String stripScopePrefix(String relativeKey, FileStorageScope scope) {
@@ -262,16 +262,16 @@ public class FileManagerServiceImpl implements FileManagerService {
         String ref = storedReference.trim().replace("\\", "/");
 
         if (ref.contains("://")) {
-            int prefixIndex = ref.indexOf(FileStorageProperties.PUBLIC_PATH_PREFIX);
+            int prefixIndex = ref.indexOf(properties.getPublicPathPrefix());
             if (prefixIndex >= 0) {
-                ref = ref.substring(prefixIndex + FileStorageProperties.PUBLIC_PATH_PREFIX.length());
+                ref = ref.substring(prefixIndex + properties.getPublicPathPrefix().length());
             } else {
                 ref = ref.substring(ref.lastIndexOf('/') + 1);
             }
         }
 
-        if (ref.startsWith(FileStorageProperties.PUBLIC_PATH_PREFIX)) {
-            ref = ref.substring(FileStorageProperties.PUBLIC_PATH_PREFIX.length());
+        if (ref.startsWith(properties.getPublicPathPrefix())) {
+            ref = ref.substring(properties.getPublicPathPrefix().length());
         }
         while (ref.startsWith("/")) {
             ref = ref.substring(1);

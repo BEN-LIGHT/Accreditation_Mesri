@@ -41,7 +41,7 @@ public class FileStorageConfig implements WebMvcConfigurer {
 
     @Override
     public void addResourceHandlers(ResourceHandlerRegistry registry) {
-        registerHandler(registry, FileStorageProperties.PUBLIC_PATH_PREFIX, resolvedBaseDir());
+        registerHandler(registry, properties.getPublicPathPrefix(), resolvedBaseDir());
         registerHandler(registry, "/uploads/**", resolvedLegacyDir());
     }
 

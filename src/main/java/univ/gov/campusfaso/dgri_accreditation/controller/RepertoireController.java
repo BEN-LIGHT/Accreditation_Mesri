@@ -19,7 +19,6 @@ import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.stream.Collectors;
 
 /**
  * Répertoire public des établissements accrédités (§6.4).
@@ -54,7 +53,7 @@ public class RepertoireController {
         List<Etablissement> source = (region != null && !region.isEmpty())
                 ? repertoireService.listerAccreditesParRegion(region)
                 : repertoireService.listerAccredites();
-        return source.stream().map(this::toReponse).collect(Collectors.toList());
+        return source.stream().map(this::toReponse).toList();
     }
 
     /** Vue JSON-safe d'un établissement pour le répertoire public. */

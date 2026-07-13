@@ -23,9 +23,12 @@ import org.springframework.web.servlet.NoHandlerFoundException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 import univ.gov.campusfaso.dgri_accreditation.security.exception.AccessDeniedException;
 
+import com.fasterxml.jackson.databind.JsonMappingException;
+
 import java.time.LocalDateTime;
 import java.time.format.DateTimeParseException;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -44,37 +47,38 @@ public class GlobalExceptionHandler {
     private boolean exposeDetail;
 
     private ErrorDetails extractErrorDetails(Throwable ex) {
-        StackTraceElement[] stackTrace = ex.getStackTrace();
-        if (stackTrace != null) {
-            for (StackTraceElement element : stackTrace) {
-                if (element.getClassName() != null && element.getClassName().startsWith(PACKAGE_PREFIX)) {
-                    return new ErrorDetails(
-                            ex.getMessage() != null ? ex.getMessage() : ex.getClass().getSimpleName(),
-                            element.getFileName(),
-                            element.getLineNumber(),
-                            element.getClassName(),
-                            element.getMethodName()
-                    );
-                }
-            }
-            if (stackTrace.length > 0) {
-                StackTraceElement first = stackTrace[0];
-                return new ErrorDetails(
-                        ex.getMessage() != null ? ex.getMessage() : ex.getClass().getSimpleName(),
-                        first.getFileName(),
-                        first.getLineNumber(),
-                        first.getClassName(),
-                        first.getMethodName()
-                );
-            }
+        String message = safeMessage(ex);
+        StackTraceElement element = findRelevantStackTraceElement(ex.getStackTrace());
+        if (element == null) {
+            return new ErrorDetails(message, "N/A", -1, ex.getClass().getName(), "N/A");
         }
         return new ErrorDetails(
-                ex.getMessage() != null ? ex.getMessage() : ex.getClass().getSimpleName(),
-                "N/A",
-                -1,
-                ex.getClass().getName(),
-                "N/A"
+                message,
+                element.getFileName(),
+                element.getLineNumber(),
+                element.getClassName(),
+                element.getMethodName()
         );
+    }
+
+    private StackTraceElement findRelevantStackTraceElement(StackTraceElement[] stackTrace) {
+        if (stackTrace == null || stackTrace.length == 0) {
+            return null;
+        }
+        for (StackTraceElement element : stackTrace) {
+            if (isApplicationFrame(element)) {
+                return element;
+            }
+        }
+        return stackTrace[0];
+    }
+
+    private boolean isApplicationFrame(StackTraceElement element) {
+        return element.getClassName() != null && element.getClassName().startsWith(PACKAGE_PREFIX);
+    }
+
+    private String safeMessage(Throwable ex) {
+        return ex.getMessage() != null ? ex.getMessage() : ex.getClass().getSimpleName();
     }
 
     private boolean isDevMode() {
@@ -232,8 +236,9 @@ public class GlobalExceptionHandler {
             current = current.getCause();
         }
         Throwable rootCause = NestedExceptionUtils.getRootCause(ex);
+        String causeMessage = rootCause != null ? rootCause.getMessage() : ex.getMessage();
         String message = exposeDetail || isDevMode()
-                ? "Erreur lors de l'opération: " + (rootCause != null ? rootCause.getMessage() : ex.getMessage())
+                ? "Erreur lors de l'opération: " + causeMessage
                 : "Erreur lors de l'opération.";
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(new ErrorResponse(
                 HttpStatus.INTERNAL_SERVER_ERROR.value(),
@@ -284,37 +289,51 @@ public class GlobalExceptionHandler {
         ));
     }
 
+    private static final String MESSAGE_FORMAT_JSON_PAR_DEFAUT = "Erreur de format dans les données JSON";
+
     private String buildJsonParsingMessage(HttpMessageNotReadableException ex) {
-        String userMessage = "Erreur de format dans les données JSON";
         Throwable rootCause = ex.getRootCause();
-        String fieldName = "non spécifié";
-        String receivedValue = "";
-
         if (rootCause instanceof InvalidFormatException formatException) {
-            if (!formatException.getPath().isEmpty()) {
-                fieldName = formatException.getPath().get(formatException.getPath().size() - 1).getFieldName();
-            }
-            receivedValue = formatException.getValue() != null ? formatException.getValue().toString() : "";
-            Class<?> targetType = formatException.getTargetType();
-            if (targetType != null) {
-                if (LocalDateTime.class.isAssignableFrom(targetType)) {
-                    userMessage = String.format("Le champ '%s' doit être au format yyyy-MM-ddTHH:mm:ss. Valeur reçue: '%s'", fieldName, receivedValue);
-                } else if (java.time.LocalDate.class.isAssignableFrom(targetType)) {
-                    userMessage = String.format("Le champ '%s' doit être au format yyyy-MM-dd. Valeur reçue: '%s'", fieldName, receivedValue);
-                } else if (targetType.isEnum()) {
-                    userMessage = String.format("Le champ '%s' contient une valeur d'énumération invalide: '%s'", fieldName, receivedValue);
-                }
-            }
-        } else if (rootCause instanceof MismatchedInputException mismatchedException) {
-            if (!mismatchedException.getPath().isEmpty()) {
-                fieldName = mismatchedException.getPath().get(mismatchedException.getPath().size() - 1).getFieldName();
-            }
-            userMessage = String.format("Erreur de format pour le champ '%s'.", fieldName);
-        } else if (rootCause instanceof DateTimeParseException dateTimeException) {
-            userMessage = "Erreur de parsing date/heure à l'index " + dateTimeException.getErrorIndex();
+            return messageForInvalidFormat(formatException);
         }
+        if (rootCause instanceof MismatchedInputException mismatchedException) {
+            return messageForMismatchedInput(mismatchedException);
+        }
+        if (rootCause instanceof DateTimeParseException dateTimeException) {
+            return "Erreur de parsing date/heure à l'index " + dateTimeException.getErrorIndex();
+        }
+        return MESSAGE_FORMAT_JSON_PAR_DEFAUT;
+    }
 
-        return userMessage;
+    private String messageForInvalidFormat(InvalidFormatException formatException) {
+        String fieldName = firstPathFieldName(formatException.getPath());
+        String receivedValue = formatException.getValue() != null ? formatException.getValue().toString() : "";
+        Class<?> targetType = formatException.getTargetType();
+        if (targetType == null) {
+            return MESSAGE_FORMAT_JSON_PAR_DEFAUT;
+        }
+        if (LocalDateTime.class.isAssignableFrom(targetType)) {
+            return String.format("Le champ '%s' doit être au format yyyy-MM-ddTHH:mm:ss. Valeur reçue: '%s'", fieldName, receivedValue);
+        }
+        if (java.time.LocalDate.class.isAssignableFrom(targetType)) {
+            return String.format("Le champ '%s' doit être au format yyyy-MM-dd. Valeur reçue: '%s'", fieldName, receivedValue);
+        }
+        if (targetType.isEnum()) {
+            return String.format("Le champ '%s' contient une valeur d'énumération invalide: '%s'", fieldName, receivedValue);
+        }
+        return MESSAGE_FORMAT_JSON_PAR_DEFAUT;
+    }
+
+    private String messageForMismatchedInput(MismatchedInputException mismatchedException) {
+        String fieldName = firstPathFieldName(mismatchedException.getPath());
+        return String.format("Erreur de format pour le champ '%s'.", fieldName);
+    }
+
+    private String firstPathFieldName(List<JsonMappingException.Reference> path) {
+        if (path.isEmpty()) {
+            return "non spécifié";
+        }
+        return path.get(path.size() - 1).getFieldName();
     }
 
     private String resolveIntegrityMessage(String rootCauseMessage, String fullMessage) {

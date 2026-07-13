@@ -462,10 +462,10 @@ public class ArreteService {
         StringBuilder sb = new StringBuilder();
         for (String p : parties) {
             if (p != null && !p.trim().isEmpty()) {
-                if (sb.length() > 0) sb.append(", ");
+                if (!sb.isEmpty()) sb.append(", ");
                 sb.append(p.trim());
             }
         }
-        return sb.length() > 0 ? sb.toString() : "—";
+        return !sb.isEmpty() ? sb.toString() : "—";
     }
 }

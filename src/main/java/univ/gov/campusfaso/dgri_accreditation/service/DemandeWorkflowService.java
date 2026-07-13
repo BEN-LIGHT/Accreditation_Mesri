@@ -19,7 +19,6 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Objects;
-import java.util.stream.Collectors;
 
 /**
  * Orchestre les transitions de statut d'une demande d'accréditation
@@ -31,6 +30,17 @@ import java.util.stream.Collectors;
  */
 @Service
 public class DemandeWorkflowService {
+
+    private static final String ENTITE_DEMANDE_ACCREDITATION = "DemandeAccreditation";
+    private static final String VILLE_OUAGADOUGOU = "Ouagadougou";
+    private static final String SUFFIXE_RELATIF_ETABLISSEMENT = " relatif à l'établissement « ";
+    private static final String SUFFIXE_RELATIVE_ETABLISSEMENT = " relative à l'établissement « ";
+    private static final String LIBELLE_TYPE_ACTION_REQUISE = "Action requise";
+    private static final String LIBELLE_TYPE_INFORMATION = "Information";
+    private static final String LIBELLE_TYPE_DECISION_FINALE = "Décision finale";
+    private static final String CLE_MESSAGE = "message";
+    private static final String CLE_ID_DEMANDE = "idDemande";
+    private static final String CLE_TYPE_LIBELLE = "typeLibelle";
 
     private final DemandeAccreditationRepository demandeRepository;
     private final ArreteService arreteService;
@@ -135,7 +145,7 @@ public class DemandeWorkflowService {
         demande.setTypeDemande(typeDemande);
 
         DemandeAccreditation enregistree = demandeRepository.save(demande);
-        auditService.tracer("BROUILLON_CREE", "DemandeAccreditation",
+        auditService.tracer("BROUILLON_CREE", ENTITE_DEMANDE_ACCREDITATION,
                 enregistree.getIdDemandeAccreditation(), libelle);
         return enregistree;
     }
@@ -154,7 +164,7 @@ public class DemandeWorkflowService {
                 p.setPrenomPromoteur("(à renseigner)");
                 p.setEmail(emailJwt);
                 p.setTelephone("+22600000000");
-                p.setAdresse("Ouagadougou");
+                p.setAdresse(VILLE_OUAGADOUGOU);
                 p.setGradePromoteur("M.");
                 p.setNational(true);
                 p.setTypePromoteur(ETypePromoteur.PHYSIQUE);
@@ -167,7 +177,7 @@ public class DemandeWorkflowService {
             p.setPrenomPromoteur("Démo");
             p.setEmail("promoteur.demo@mesri.gov.bf");
             p.setTelephone("+22600000000");
-            p.setAdresse("Ouagadougou");
+            p.setAdresse(VILLE_OUAGADOUGOU);
             p.setGradePromoteur("Pr");
             p.setNational(true);
             p.setTypePromoteur(ETypePromoteur.PHYSIQUE);
@@ -183,7 +193,7 @@ public class DemandeWorkflowService {
             e.setStatutJuridique(EStatutJuridique.SARL);
             e.setRegion("Centre");
             e.setProvince("Kadiogo");
-            e.setCommune("Ouagadougou");
+            e.setCommune(VILLE_OUAGADOUGOU);
             e.setAdresseEtablissement("Avenue Kwame N'Krumah");
             e.setTelephoneEtablissement("+22625000000");
             e.setEmailEtablissement("contact@demo.bf");
@@ -233,7 +243,7 @@ public class DemandeWorkflowService {
                             + "Statut actuel : " + demande.getStatutDemande());
         }
         demandeRepository.delete(demande);
-        auditService.tracer("BROUILLON_SUPPRIME", "DemandeAccreditation", idDemande, null);
+        auditService.tracer("BROUILLON_SUPPRIME", ENTITE_DEMANDE_ACCREDITATION, idDemande, null);
     }
 
     // -----------------------------------------------------------------
@@ -301,7 +311,7 @@ public class DemandeWorkflowService {
         }
         etablissementRepository.save(etab);
 
-        auditService.tracer("BROUILLON_MIS_A_JOUR", "DemandeAccreditation", id, req.getIntituleProjet());
+        auditService.tracer("BROUILLON_MIS_A_JOUR", ENTITE_DEMANDE_ACCREDITATION, id, req.getIntituleProjet());
         return demande;
     }
 
@@ -319,7 +329,7 @@ public class DemandeWorkflowService {
         EStatutDemande ancienStatut = demande.getStatutDemande();
         demande.setStatutDemande(EStatutDemande.SOUMISE);
         demande.setDateSoumission(Instant.now());
-        auditService.tracer("DEMANDE_SOUMISE", "DemandeAccreditation", idDemande, null);
+        auditService.tracer("DEMANDE_SOUMISE", ENTITE_DEMANDE_ACCREDITATION, idDemande, null);
         enregistrerHistorique(demande, ancienStatut, EStatutDemande.SOUMISE, null);
 
         // P2 : prévenir les agents DGRI qu'un nouveau dossier est arrivé (email + SSE).
@@ -352,7 +362,7 @@ public class DemandeWorkflowService {
                         demande.getTypeDemande().getIdTypeDemande(), LocalDate.now())
                 .stream()
                 .filter(c -> c.getNiveau() == ENiveauCritere.OBLIGATOIRE)
-                .collect(Collectors.toList());
+                .toList();
 
         if (criteresObligatoires.isEmpty()) {
             return; // Aucun critère obligatoire défini : rien à bloquer.
@@ -363,7 +373,7 @@ public class DemandeWorkflowService {
         if (nbDocuments == 0) {
             List<String> libelles = criteresObligatoires.stream()
                     .map(CritereEligibilite::getLibelle)
-                    .collect(Collectors.toList());
+                    .toList();
             throw new CritereNonSatisfaitException(
                     "Votre dossier ne contient aucune pièce justificative alors que des critères "
                             + "obligatoires doivent être satisfaits. Merci de joindre les pièces requises "
@@ -396,7 +406,7 @@ public class DemandeWorkflowService {
 
         EStatutDemande ancienStatutInstruction = demande.getStatutDemande();
         demande.setStatutDemande(EStatutDemande.EN_INSTRUCTION);
-        auditService.tracer("DEMANDE_EN_INSTRUCTION", "DemandeAccreditation", idDemande, null);
+        auditService.tracer("DEMANDE_EN_INSTRUCTION", ENTITE_DEMANDE_ACCREDITATION, idDemande, null);
         enregistrerHistorique(demande, ancienStatutInstruction, EStatutDemande.EN_INSTRUCTION, null);
 
         // Notifier le promoteur que son dossier est pris en charge.
@@ -406,7 +416,7 @@ public class DemandeWorkflowService {
                 "Votre dossier est en cours d'instruction",
                 "Madame, Monsieur,\n\n"
                         + "Nous avons le plaisir de vous informer que votre dossier de demande d'accréditation "
-                        + "n°" + idDemande + " relatif à l'établissement « " + nomEtab + " » "
+                        + "n°" + idDemande + SUFFIXE_RELATIF_ETABLISSEMENT + nomEtab + " » "
                         + "a été pris en charge et est désormais en cours d'instruction par les services "
                         + "compétents de la Direction Générale de la Recherche et de l'Innovation (DGRI).\n\n"
                         + "Nous vous tiendrons informé(e) de l'évolution de votre dossier.\n\n"
@@ -429,7 +439,7 @@ public class DemandeWorkflowService {
         EStatutDemande ancienStatutComplements = demande.getStatutDemande();
         demande.setStatutDemande(EStatutDemande.COMPLEMENTS_REQUIS);
         demande.setMotifComplements(motif);
-        auditService.tracer("DEMANDE_COMPLEMENTS_REQUIS", "DemandeAccreditation", idDemande, motif);
+        auditService.tracer("DEMANDE_COMPLEMENTS_REQUIS", ENTITE_DEMANDE_ACCREDITATION, idDemande, motif);
         enregistrerHistorique(demande, ancienStatutComplements, EStatutDemande.COMPLEMENTS_REQUIS, motif);
         String nomEtabC = demande.getEtablissement() != null
                 ? demande.getEtablissement().getNomEtablissement() : libelleLisible(demande);
@@ -438,7 +448,7 @@ public class DemandeWorkflowService {
                 "Madame, Monsieur,\n\n"
                         + "Après examen préliminaire de votre dossier de demande d'accréditation "
                         + "n°" + demande.getIdDemandeAccreditation()
-                        + " relatif à l'établissement « " + nomEtabC + " », "
+                        + SUFFIXE_RELATIF_ETABLISSEMENT + nomEtabC + " », "
                         + "les services de la DGRI ont identifié des informations manquantes ou incomplètes "
                         + "nécessitant votre intervention.\n\n"
                         + "Motif détaillé :\n" + motif + "\n\n"
@@ -448,7 +458,7 @@ public class DemandeWorkflowService {
                         + "Direction Générale de la Recherche et de l'Innovation — DGRI\n"
                         + "Ministère de l'Enseignement Supérieur, de la Recherche et de l'Innovation\n"
                         + "Burkina Faso",
-                "Action requise");
+                LIBELLE_TYPE_ACTION_REQUISE);
         return demande;
     }
 
@@ -470,7 +480,7 @@ public class DemandeWorkflowService {
         EStatutDemande ancienStatutSoumisComplements = demande.getStatutDemande();
         demande.setStatutDemande(EStatutDemande.EN_INSTRUCTION);
         demande.setMotifComplements(null);
-        auditService.tracer("COMPLEMENTS_SOUMIS", "DemandeAccreditation", idDemande, null);
+        auditService.tracer("COMPLEMENTS_SOUMIS", ENTITE_DEMANDE_ACCREDITATION, idDemande, null);
         enregistrerHistorique(demande, ancienStatutSoumisComplements, EStatutDemande.EN_INSTRUCTION, "Compléments soumis");
 
         // P2 : prévenir les agents DGRI que les compléments sont disponibles (email + SSE).
@@ -491,7 +501,7 @@ public class DemandeWorkflowService {
         DemandeWorkflow.assertTransitionAutorisee(demande.getStatutDemande(), EStatutDemande.EN_EVALUATION);
         EStatutDemande ancienStatutTransmission = demande.getStatutDemande();
         demande.setStatutDemande(EStatutDemande.EN_EVALUATION);
-        auditService.tracer("DEMANDE_TRANSMISE_COMMISSION", "DemandeAccreditation", idDemande, null);
+        auditService.tracer("DEMANDE_TRANSMISE_COMMISSION", ENTITE_DEMANDE_ACCREDITATION, idDemande, null);
         enregistrerHistorique(demande, ancienStatutTransmission, EStatutDemande.EN_EVALUATION, null);
         String nomEtabT = demande.getEtablissement() != null
                 ? demande.getEtablissement().getNomEtablissement() : libelleLisible(demande);
@@ -500,7 +510,7 @@ public class DemandeWorkflowService {
                 "Madame, Monsieur,\n\n"
                         + "Nous avons l'honneur de vous informer que votre dossier de demande "
                         + "d'accréditation n°" + demande.getIdDemandeAccreditation()
-                        + " relatif à l'établissement « " + nomEtabT + " » "
+                        + SUFFIXE_RELATIF_ETABLISSEMENT + nomEtabT + " » "
                         + "a été examiné par nos services et transmis à la commission nationale "
                         + "d'évaluation des établissements privés de recherche.\n\n"
                         + "La commission procédera à une analyse approfondie de votre dossier. "
@@ -509,7 +519,7 @@ public class DemandeWorkflowService {
                         + "Direction Générale de la Recherche et de l'Innovation — DGRI\n"
                         + "Ministère de l'Enseignement Supérieur, de la Recherche et de l'Innovation\n"
                         + "Burkina Faso",
-                "Information");
+                LIBELLE_TYPE_INFORMATION);
         notifierCommissairesActifs(demande);
         return demande;
     }
@@ -525,42 +535,46 @@ public class DemandeWorkflowService {
     private void notifierCommissairesActifs(DemandeAccreditation demande) {
         List<CommissaireExpert> commissairesActifs = commissaireExpertRepository.findByActif(true);
         for (CommissaireExpert commissaire : commissairesActifs) {
-            try {
-                affectationDossierService.affecter(commissaire.getId(), demande.getIdDemandeAccreditation());
-            } catch (Exception e) {
-                continue;
-            }
-            try {
-                String email = commissaire.getUser() != null ? commissaire.getUser().getEmail() : null;
-                if (email == null) continue;
-                String nomEtab = demande.getEtablissement() != null
-                        ? demande.getEtablissement().getNomEtablissement() : libelleLisible(demande);
-                String sujet = "Nouveau dossier à évaluer : " + nomEtab + " (n°"
-                        + demande.getIdDemandeAccreditation() + ")";
+            notifierCommissaire(commissaire, demande);
+        }
+    }
 
-                TypeNotification type = typeNotificationRepository
-                        .findByLibelleTypeNotification("Action requise")
-                        .orElseGet(() -> typeNotificationRepository.findAll().stream().findFirst().orElse(null));
-                String canal = NotificationSseService.canalCommissaire(email);
+    private void notifierCommissaire(CommissaireExpert commissaire, DemandeAccreditation demande) {
+        try {
+            affectationDossierService.affecter(commissaire.getId(), demande.getIdDemandeAccreditation());
+        } catch (Exception e) {
+            return;
+        }
+        try {
+            String email = commissaire.getUser() != null ? commissaire.getUser().getEmail() : null;
+            if (email == null) return;
+            String nomEtab = demande.getEtablissement() != null
+                    ? demande.getEtablissement().getNomEtablissement() : libelleLisible(demande);
+            String sujet = "Nouveau dossier à évaluer : " + nomEtab + " (n°"
+                    + demande.getIdDemandeAccreditation() + ")";
 
-                Notification notification = new Notification();
-                notification.setMessage(sujet);
-                notification.setDateEnvoi(Instant.now());
-                notification.setTypeNotification(type);
-                notification.setDemandeAccreditation(demande);
-                notification.setCanal(canal);
-                Notification sauvee = notificationRepository.save(notification);
+            TypeNotification type = typeNotificationRepository
+                    .findByLibelleTypeNotification(LIBELLE_TYPE_ACTION_REQUISE)
+                    .orElseGet(() -> typeNotificationRepository.findAll().stream().findFirst().orElse(null));
+            String canal = NotificationSseService.canalCommissaire(email);
 
-                java.util.Map<String, Object> payload = new java.util.LinkedHashMap<>();
-                payload.put("id", sauvee.getIdNotification());
-                payload.put("message", sujet);
-                payload.put("idDemande", demande.getIdDemandeAccreditation());
-                payload.put("lu", false);
-                payload.put("typeLibelle", type != null ? type.getLibelleTypeNotification() : "Action requise");
-                notificationSseService.pousser(canal, payload);
-            } catch (Exception e) {
-                // On n'interrompt jamais le workflow pour un échec de notification.
-            }
+            Notification notification = new Notification();
+            notification.setMessage(sujet);
+            notification.setDateEnvoi(Instant.now());
+            notification.setTypeNotification(type);
+            notification.setDemandeAccreditation(demande);
+            notification.setCanal(canal);
+            Notification sauvee = notificationRepository.save(notification);
+
+            java.util.Map<String, Object> payload = new java.util.LinkedHashMap<>();
+            payload.put("id", sauvee.getIdNotification());
+            payload.put(CLE_MESSAGE, sujet);
+            payload.put(CLE_ID_DEMANDE, demande.getIdDemandeAccreditation());
+            payload.put("lu", false);
+            payload.put(CLE_TYPE_LIBELLE, type != null ? type.getLibelleTypeNotification() : LIBELLE_TYPE_ACTION_REQUISE);
+            notificationSseService.pousser(canal, payload);
+        } catch (Exception e) {
+            // On n'interrompt jamais le workflow pour un échec de notification.
         }
     }
 
@@ -575,7 +589,7 @@ public class DemandeWorkflowService {
         EStatutDemande ancienStatutResultats = demande.getStatutDemande();
         demande.setStatutDemande(EStatutDemande.RESULTATS_UPLOADES);
         demande.setAvis(avis);
-        auditService.tracer("RESULTATS_UPLOADES", "DemandeAccreditation", idDemande, "avis=" + avis);
+        auditService.tracer("RESULTATS_UPLOADES", ENTITE_DEMANDE_ACCREDITATION, idDemande, "avis=" + avis);
         enregistrerHistorique(demande, ancienStatutResultats, EStatutDemande.RESULTATS_UPLOADES, "avis=" + avis);
         return demande;
     }
@@ -704,7 +718,7 @@ public class DemandeWorkflowService {
             // La notification au promoteur est VOLONTAIREMENT absente ici :
             // l'agent décide explicitement du moment de la notifier via
             // notifierDecisionAccreditation() (endpoint /notifier-promoteur).
-            auditService.tracer("DEMANDE_ACCREDITEE", "DemandeAccreditation", idDemande,
+            auditService.tracer("DEMANDE_ACCREDITEE", ENTITE_DEMANDE_ACCREDITATION, idDemande,
                     "numero=" + arrete.getNumeroArrete());
         } else {
             if (motifSiRejet == null) throw new IllegalArgumentException("Le motif de rejet est obligatoire");
@@ -716,7 +730,7 @@ public class DemandeWorkflowService {
                     "Madame, Monsieur,\n\n"
                             + "Après délibération de la commission nationale d'évaluation, nous vous "
                             + "informons que votre demande d'accréditation n°" + idDemande
-                            + " relative à l'établissement « " + nomEtabR + " » "
+                            + SUFFIXE_RELATIVE_ETABLISSEMENT + nomEtabR + " » "
                             + "n'a pas été retenue.\n\n"
                             + "Motif de la décision :\n" + motifSiRejet + "\n\n"
                             + "Vous avez la possibilité de déposer un nouveau dossier corrigé en tenant "
@@ -726,8 +740,8 @@ public class DemandeWorkflowService {
                             + "Direction Générale de la Recherche et de l'Innovation — DGRI\n"
                             + "Ministère de l'Enseignement Supérieur, de la Recherche et de l'Innovation\n"
                             + "Burkina Faso",
-                    "Décision finale");
-            auditService.tracer("DEMANDE_REJETEE", "DemandeAccreditation", idDemande, motifSiRejet);
+                    LIBELLE_TYPE_DECISION_FINALE);
+            auditService.tracer("DEMANDE_REJETEE", ENTITE_DEMANDE_ACCREDITATION, idDemande, motifSiRejet);
         }
         return demande;
     }
@@ -765,14 +779,14 @@ public class DemandeWorkflowService {
             demande.setStatutDemande(EStatutDemande.EN_COURS_ACCREDITATION);
             demande.getEtablissement().setStatutEtablissement(EStatutEtablissement.OUVERT);
             enregistrerHistorique(demande, ancienStatut, EStatutDemande.EN_COURS_ACCREDITATION, commentaire);
-            auditService.tracer("DEMANDE_VALIDEE_COMMISSAIRE", "DemandeAccreditation", idDemande,
+            auditService.tracer("DEMANDE_VALIDEE_COMMISSAIRE", ENTITE_DEMANDE_ACCREDITATION, idDemande,
                     "numero=" + arrete.getNumeroArrete());
 
             notifierPromoteur(demande,
                     "Votre dossier est en cours d'accréditation",
                     "Madame, Monsieur,\n\n"
                             + "Nous avons l'honneur de vous informer que votre demande d'accréditation n°"
-                            + idDemande + " relative à l'établissement « " + nomEtab + " » "
+                            + idDemande + SUFFIXE_RELATIVE_ETABLISSEMENT + nomEtab + " » "
                             + "a reçu un avis favorable de la commission d'évaluation. "
                             + "Le dossier est désormais en cours d'accréditation.\n\n"
                             + "Numéro d'arrêté : " + arrete.getNumeroArrete() + "\n\n"
@@ -780,7 +794,7 @@ public class DemandeWorkflowService {
                             + "Direction Générale de la Recherche et de l'Innovation — DGRI\n"
                             + "Ministère de l'Enseignement Supérieur, de la Recherche et de l'Innovation\n"
                             + "Burkina Faso",
-                    "Décision finale");
+                    LIBELLE_TYPE_DECISION_FINALE);
             notifierAgents(demande,
                     "Dossier n°" + idDemande + " (" + nomEtab + ") passé en cours d'accréditation",
                     "Le commissaire expert a rendu un avis favorable sur le dossier n°" + idDemande + ".");
@@ -793,13 +807,13 @@ public class DemandeWorkflowService {
             demande.setStatutDemande(EStatutDemande.REJETEE);
             demande.setMotifRejet(commentaire);
             enregistrerHistorique(demande, ancienStatut, EStatutDemande.REJETEE, commentaire);
-            auditService.tracer("DEMANDE_REJETEE_COMMISSAIRE", "DemandeAccreditation", idDemande, commentaire);
+            auditService.tracer("DEMANDE_REJETEE_COMMISSAIRE", ENTITE_DEMANDE_ACCREDITATION, idDemande, commentaire);
 
             notifierPromoteur(demande,
                     "Décision de rejet — Dossier n°" + idDemande,
                     "Madame, Monsieur,\n\n"
                             + "Après évaluation de la commission nationale, nous vous informons que votre "
-                            + "demande d'accréditation n°" + idDemande + " relative à l'établissement « "
+                            + "demande d'accréditation n°" + idDemande + SUFFIXE_RELATIVE_ETABLISSEMENT
                             + nomEtab + " » n'a pas été retenue.\n\n"
                             + "Motif de la décision :\n" + commentaire + "\n\n"
                             + "Vous avez la possibilité de déposer un nouveau dossier corrigé en tenant "
@@ -808,7 +822,7 @@ public class DemandeWorkflowService {
                             + "Direction Générale de la Recherche et de l'Innovation — DGRI\n"
                             + "Ministère de l'Enseignement Supérieur, de la Recherche et de l'Innovation\n"
                             + "Burkina Faso",
-                    "Décision finale");
+                    LIBELLE_TYPE_DECISION_FINALE);
             notifierAgents(demande,
                     "Dossier n°" + idDemande + " (" + nomEtab + ") rejeté par la commission",
                     "Le commissaire expert a rendu un avis défavorable sur le dossier n°" + idDemande + ".");
@@ -858,10 +872,10 @@ public class DemandeWorkflowService {
             if (canal != null) {
                 java.util.Map<String, Object> payload = new java.util.LinkedHashMap<>();
                 payload.put("id", sauvee.getIdNotification());
-                payload.put("message", sujet);
-                payload.put("idDemande", demande.getIdDemandeAccreditation());
+                payload.put(CLE_MESSAGE, sujet);
+                payload.put(CLE_ID_DEMANDE, demande.getIdDemandeAccreditation());
                 payload.put("lu", false);
-                payload.put("typeLibelle", libelleType);
+                payload.put(CLE_TYPE_LIBELLE, libelleType);
                 notificationSseService.pousser(canal, payload);
             }
         } catch (Exception e) {
@@ -888,7 +902,7 @@ public class DemandeWorkflowService {
                 "Madame, Monsieur,\n\n"
                         + "Nous avons le très grand plaisir de vous informer que votre demande "
                         + "d'accréditation n°" + idDemande
-                        + " relative à l'établissement « " + nomEtabA + " » "
+                        + SUFFIXE_RELATIVE_ETABLISSEMENT + nomEtabA + " » "
                         + "a été approuvée par la commission nationale d'évaluation.\n\n"
                         + "Numéro d'arrêté : " + demande.getNumeroAccreditation() + "\n"
                         + "Validité : jusqu'au " + demande.getDateExpiration() + "\n\n"
@@ -899,8 +913,8 @@ public class DemandeWorkflowService {
                         + "Direction Générale de la Recherche et de l'Innovation — DGRI\n"
                         + "Ministère de l'Enseignement Supérieur, de la Recherche et de l'Innovation\n"
                         + "Burkina Faso",
-                "Décision finale");
-        auditService.tracer("PROMOTEUR_NOTIFIE_ACCREDITATION", "DemandeAccreditation", idDemande,
+                LIBELLE_TYPE_DECISION_FINALE);
+        auditService.tracer("PROMOTEUR_NOTIFIE_ACCREDITATION", ENTITE_DEMANDE_ACCREDITATION, idDemande,
                 demande.getNumeroAccreditation());
     }
 
@@ -913,7 +927,7 @@ public class DemandeWorkflowService {
         }
         try {
             java.util.Map<String, Object> payload = new java.util.LinkedHashMap<>();
-            payload.put("message", sujet);
+            payload.put(CLE_MESSAGE, sujet);
             payload.put("lu", false);
             notificationSseService.diffuserAgents(payload);
         } catch (Exception e) {
@@ -930,7 +944,7 @@ public class DemandeWorkflowService {
         try {
             // Type "Information" pour les alertes agent (nouveau dossier, compléments soumis).
             TypeNotification type = typeNotificationRepository
-                    .findByLibelleTypeNotification("Information")
+                    .findByLibelleTypeNotification(LIBELLE_TYPE_INFORMATION)
                     .orElseGet(() -> typeNotificationRepository.findAll().stream().findFirst().orElse(null));
             Notification notification = new Notification();
             notification.setMessage(sujet);
@@ -942,10 +956,10 @@ public class DemandeWorkflowService {
 
             java.util.Map<String, Object> payload = new java.util.LinkedHashMap<>();
             payload.put("id", sauvee.getIdNotification());
-            payload.put("message", sujet);
-            payload.put("idDemande", demande.getIdDemandeAccreditation());
+            payload.put(CLE_MESSAGE, sujet);
+            payload.put(CLE_ID_DEMANDE, demande.getIdDemandeAccreditation());
             payload.put("lu", false);
-            payload.put("typeLibelle", type != null ? type.getLibelleTypeNotification() : "Information");
+            payload.put(CLE_TYPE_LIBELLE, type != null ? type.getLibelleTypeNotification() : LIBELLE_TYPE_INFORMATION);
             notificationSseService.diffuserAgents(payload);
         } catch (Exception e) {
             // best-effort
