@@ -7,6 +7,7 @@ import lombok.Setter;
 import univ.gov.campusfaso.dgri_accreditation.enums.ETypeDonnee;
 
 import jakarta.persistence.*;
+import java.io.Serializable;
 
 /**
  * Définition d'un champ dynamique de formulaire pour un type de demande
@@ -21,7 +22,7 @@ import jakarta.persistence.*;
 @NoArgsConstructor
 @Entity
 @Table(name = "donnee_dynamique_template")
-public class DonneeDynamiqueTemplate {
+public class DonneeDynamiqueTemplate implements Serializable {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

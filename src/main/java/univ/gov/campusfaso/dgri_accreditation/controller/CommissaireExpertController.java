@@ -239,8 +239,8 @@ public class CommissaireExpertController {
         long count = commissaireExpertService.countBySpecialite(specialite);
         Map<String, Object> response = new LinkedHashMap<>();
         response.put(KEY_SUCCESS, true);
-        response.put("specialite", specialite);
-        response.put("count", count);
+        response.put(KEY_SPECIALITE, specialite);
+        response.put(KEY_COUNT, count);
         return ResponseEntity.ok(response);
     }
 

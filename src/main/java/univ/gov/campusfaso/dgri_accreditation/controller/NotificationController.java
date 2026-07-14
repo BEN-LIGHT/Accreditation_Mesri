@@ -30,6 +30,11 @@ import java.util.Map;
 @Slf4j
 public class NotificationController {
 
+    private static final String CLE_MESSAGE = "message";
+    private static final String CLE_DATE_ENVOI = "dateEnvoi";
+    private static final String CLE_ID_DEMANDE = "idDemande";
+    private static final String CLE_TYPE_LIBELLE = "typeLibelle";
+
     private final NotificationService notificationService;
     private final NotificationRepository notificationRepository;
     private final NotificationSseService sseService;
@@ -97,14 +102,14 @@ public class NotificationController {
         List<Map<String, Object>> reponse = liste.stream().map(n -> {
             Map<String, Object> item = new LinkedHashMap<>();
             item.put("id", n.getIdNotification());
-            item.put("message", n.getMessage());
+            item.put(CLE_MESSAGE, n.getMessage());
             item.put("lu", n.isLu());
-            item.put("dateEnvoi", n.getDateEnvoi());
-            item.put("idDemande",
+            item.put(CLE_DATE_ENVOI, n.getDateEnvoi());
+            item.put(CLE_ID_DEMANDE,
                     n.getDemandeAccreditation() != null
                             ? n.getDemandeAccreditation().getIdDemandeAccreditation()
                             : null);
-            item.put("typeLibelle",
+            item.put(CLE_TYPE_LIBELLE,
                     n.getTypeNotification() != null
                             ? n.getTypeNotification().getLibelleTypeNotification()
                             : null);
@@ -127,14 +132,14 @@ public class NotificationController {
         List<Map<String, Object>> reponse = liste.stream().map(n -> {
             Map<String, Object> item = new LinkedHashMap<>();
             item.put("id", n.getIdNotification());
-            item.put("message", n.getMessage());
+            item.put(CLE_MESSAGE, n.getMessage());
             item.put("lu", n.isLu());
-            item.put("dateEnvoi", n.getDateEnvoi());
-            item.put("idDemande",
+            item.put(CLE_DATE_ENVOI, n.getDateEnvoi());
+            item.put(CLE_ID_DEMANDE,
                     n.getDemandeAccreditation() != null
                             ? n.getDemandeAccreditation().getIdDemandeAccreditation()
                             : null);
-            item.put("typeLibelle",
+            item.put(CLE_TYPE_LIBELLE,
                     n.getTypeNotification() != null
                             ? n.getTypeNotification().getLibelleTypeNotification()
                             : null);
@@ -154,14 +159,14 @@ public class NotificationController {
         List<Map<String, Object>> reponse = liste.stream().map(n -> {
             Map<String, Object> item = new LinkedHashMap<>();
             item.put("id", n.getIdNotification());
-            item.put("message", n.getMessage());
+            item.put(CLE_MESSAGE, n.getMessage());
             item.put("lu", n.isLu());
-            item.put("dateEnvoi", n.getDateEnvoi());
-            item.put("idDemande",
+            item.put(CLE_DATE_ENVOI, n.getDateEnvoi());
+            item.put(CLE_ID_DEMANDE,
                     n.getDemandeAccreditation() != null
                             ? n.getDemandeAccreditation().getIdDemandeAccreditation()
                             : null);
-            item.put("typeLibelle",
+            item.put(CLE_TYPE_LIBELLE,
                     n.getTypeNotification() != null
                             ? n.getTypeNotification().getLibelleTypeNotification()
                             : null);
@@ -218,12 +223,12 @@ public class NotificationController {
 
                     Plateforme d'accréditation DGRI.""");
             reponse.put("statut", "OK");
-            reponse.put("message", "Email envoyé à " + to);
+            reponse.put(CLE_MESSAGE, "Email envoyé à " + to);
             return ResponseEntity.ok(reponse);
         } catch (Exception e) {
             reponse.put("statut", "ECHEC");
             reponse.put("erreur", e.getClass().getSimpleName());
-            reponse.put("message", e.getMessage());
+            reponse.put(CLE_MESSAGE, e.getMessage());
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(reponse);
         }
     }

@@ -35,6 +35,7 @@ import java.util.Map;
 @RequiredArgsConstructor
 @Slf4j
 public class DemandeAccreditationServiceImpl implements DemandeAccreditationService {
+    private static final String ENTITE_DEMANDE = "Demande ";
     private static final String ROLE_PROMOTEUR = "ROLE_PROMOTEUR";
     private static final String ROLE_AGENT = "ROLE_AGENT_INSTRUCTEUR";
     private static final String ROLE_ADMIN = "ROLE_ADMIN";
@@ -137,7 +138,7 @@ public class DemandeAccreditationServiceImpl implements DemandeAccreditationServ
 
         if (!autorise) {
             throw new ResourceNotFoundException(
-                    ErrorMessages.getResourceNotFoundMessage("Demande ", demande.getIdDemandeAccreditation()));
+                    ErrorMessages.getResourceNotFoundMessage(ENTITE_DEMANDE, demande.getIdDemandeAccreditation()));
         }
     }
 
@@ -180,7 +181,7 @@ public class DemandeAccreditationServiceImpl implements DemandeAccreditationServ
     @Transactional(readOnly = true)
     public DemandeAccreditationDTO findById(Long id) {
         DemandeAccreditation demandeAccreditation = demandeAccreditationRepository.findById(id).
-                orElseThrow(() -> new ResourceNotFoundException(ErrorMessages.getResourceNotFoundMessage("Demande ", id)));
+                orElseThrow(() -> new ResourceNotFoundException(ErrorMessages.getResourceNotFoundMessage(ENTITE_DEMANDE, id)));
         verifierAccesDemande(demandeAccreditation);
         return mapToDTO(demandeAccreditation);
     }
@@ -210,7 +211,7 @@ public class DemandeAccreditationServiceImpl implements DemandeAccreditationServ
     public DemandeAccreditationDTO update(Long id, DemandeAccreditationDTO updateDemandeAccreditationDTO) {
 
         if (!demandeAccreditationRepository.existsById(id) || !updateDemandeAccreditationDTO.getIdDemandeAccreditation().equals(id)) {
-            throw new ResourceNotFoundException(ErrorMessages.getResourceNotFoundMessage("Demande ", id));
+            throw new ResourceNotFoundException(ErrorMessages.getResourceNotFoundMessage(ENTITE_DEMANDE, id));
         }
         DemandeAccreditation demandeAccreditation = mapper.map(updateDemandeAccreditationDTO, DemandeAccreditation.class);
         demandeAccreditation = demandeAccreditationRepository.save(demandeAccreditation);
@@ -276,7 +277,7 @@ public class DemandeAccreditationServiceImpl implements DemandeAccreditationServ
     @Override
     public void delete(Long id) {
         DemandeAccreditation demandeAccreditation = demandeAccreditationRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException(ErrorMessages.getResourceNotFoundMessage("Demande ", id)));
+                .orElseThrow(() -> new ResourceNotFoundException(ErrorMessages.getResourceNotFoundMessage(ENTITE_DEMANDE, id)));
         demandeAccreditation.setStatut(new Statut(EStatut.INACTIF));
         demandeAccreditation.setLastModifiedDate(Instant.now());
         demandeAccreditationRepository.save(demandeAccreditation);
@@ -286,7 +287,7 @@ public class DemandeAccreditationServiceImpl implements DemandeAccreditationServ
     @Transactional(readOnly = true)
     public List<DemandeResumeDTO> findAutresDossiersDuPromoteur(Long id) {
         DemandeAccreditation demande = demandeAccreditationRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException(ErrorMessages.getResourceNotFoundMessage("Demande ", id)));
+                .orElseThrow(() -> new ResourceNotFoundException(ErrorMessages.getResourceNotFoundMessage(ENTITE_DEMANDE, id)));
         Long idPromoteur = demande.getPromoteur().getIdPromoteur();
         return demandeAccreditationRepository
                 .findByPromoteur_IdPromoteurAndIdDemandeAccreditationNot(idPromoteur, id)

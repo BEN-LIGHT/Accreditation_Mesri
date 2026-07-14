@@ -272,7 +272,17 @@ public class DemandeWorkflowService {
         }
 
         // Étape 1 : mise à jour du Promoteur lié
-        Promoteur promoteur = demande.getPromoteur();
+        appliquerChampsPromoteur(demande.getPromoteur(), req);
+
+        // Étape 3 : mise à jour de l'Établissement lié
+        appliquerChampsEtablissement(demande.getEtablissement(), req);
+
+        auditService.tracer("BROUILLON_MIS_A_JOUR", ENTITE_DEMANDE_ACCREDITATION, id, req.getIntituleProjet());
+        return demande;
+    }
+
+    /** Applique les champs non-null de la requête (étape 1) au Promoteur lié, puis persiste. */
+    private void appliquerChampsPromoteur(Promoteur promoteur, MiseAJourBrouillonRequest req) {
         if (req.getNomPromoteur() != null)       promoteur.setNomPromoteur(req.getNomPromoteur());
         if (req.getPrenomPromoteur() != null)    promoteur.setPrenomPromoteur(req.getPrenomPromoteur());
         if (req.getEmailPromoteur() != null)     promoteur.setEmail(req.getEmailPromoteur());
@@ -283,9 +293,10 @@ public class DemandeWorkflowService {
             promoteur.setTypePromoteur(ETypePromoteur.valueOf(req.getTypePromoteur()));
         }
         promoteurRepository.save(promoteur);
+    }
 
-        // Étape 3 : mise à jour de l'Établissement lié
-        Etablissement etab = demande.getEtablissement();
+    /** Applique les champs non-null de la requête (étape 3) à l'Établissement lié, puis persiste. */
+    private void appliquerChampsEtablissement(Etablissement etab, MiseAJourBrouillonRequest req) {
         if (req.getNomEtablissement() != null)        etab.setNomEtablissement(req.getNomEtablissement());
         if (req.getSigle() != null)                   etab.setSigle(req.getSigle());
         if (req.getStatutJuridique() != null && !req.getStatutJuridique().isEmpty()) {
@@ -310,9 +321,6 @@ public class DemandeWorkflowService {
                             "TypeRecherche introuvable : " + req.getIdTypeRecherche())));
         }
         etablissementRepository.save(etab);
-
-        auditService.tracer("BROUILLON_MIS_A_JOUR", ENTITE_DEMANDE_ACCREDITATION, id, req.getIntituleProjet());
-        return demande;
     }
 
     // -----------------------------------------------------------------

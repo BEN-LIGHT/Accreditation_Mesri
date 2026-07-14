@@ -7,7 +7,7 @@ import java.util.List;
 public interface TypeDemandeService {
     List<TypeDemandeDTO> findAll();
     TypeDemandeDTO findById(Long id);
-    TypeDemandeDTO create(TypeDemandeDTO TypeDemandeDTO);
+    TypeDemandeDTO create(TypeDemandeDTO typeDemandeDTO);
     TypeDemandeDTO update(Long id, TypeDemandeDTO updateTypeDemandeDTO);
     void delete(Long id);
 }

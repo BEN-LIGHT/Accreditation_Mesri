@@ -17,7 +17,7 @@ public interface DemandeAccreditationService {
 
     DemandeAccreditationDTO findById(Long id);
 
-    DemandeAccreditationDTO createSimple(DemandeAccreditationDTO DemandeAccreditationDTO);
+    DemandeAccreditationDTO createSimple(DemandeAccreditationDTO demandeAccreditationDTO);
 
     DemandeAccreditationDTO update(Long id, DemandeAccreditationDTO updateDemandeAccreditationDTO);
 
