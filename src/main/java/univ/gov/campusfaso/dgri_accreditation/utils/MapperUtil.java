@@ -4,7 +4,11 @@ import org.modelmapper.ModelMapper;
 
 import java.util.List;
 
-public class MapperUtil {
+public final class MapperUtil {
+
+    private MapperUtil() {
+    }
+
     private static final ModelMapper modelMapper = new ModelMapper();
 
     public static <D, E> E mapDtoToEntity(D dto, Class<E> entityClass) {

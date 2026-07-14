@@ -9,6 +9,7 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import java.io.Serializable;
 
 /**
  * Entité de gestion des Status.
@@ -25,7 +26,7 @@ import jakarta.persistence.Table;
 @Entity
 @Table(name = "statut")
 @EqualsAndHashCode(callSuper = false, onlyExplicitlyIncluded = true)
-public class Statut {
+public class Statut implements Serializable {
     /**
      *
      */

@@ -21,6 +21,8 @@ import java.util.List;
 @Service
 @RequiredArgsConstructor
 public class DossierSuiviServiceImpl implements DossierSuiviService {
+	private static final String ENTITE_DOSSIER_SUIVI = "Dossier suivi ";
+
 	private final DossierSuiviRepository dossierSuiviRepository;
 	private final EtablissementRepository etablissementRepository;
 	private final AnneeRepository anneeRepository;
@@ -38,7 +40,7 @@ public class DossierSuiviServiceImpl implements DossierSuiviService {
 	@Override
 	public DossierSuiviDTO findById(Long id) {
 		DossierSuivi dossierSuivi = dossierSuiviRepository.findById(id)
-											.orElseThrow(() -> new ResourceNotFoundException(ErrorMessages.getResourceNotFoundMessage("Dossier suivi ", id)));
+											.orElseThrow(() -> new ResourceNotFoundException(ErrorMessages.getResourceNotFoundMessage(ENTITE_DOSSIER_SUIVI, id)));
 		return mapToDTO(dossierSuivi);
 	}
 	
@@ -72,7 +74,7 @@ public class DossierSuiviServiceImpl implements DossierSuiviService {
 	@Override
 	public DossierSuiviDTO update(Long id, DossierSuiviDTO updateDossierSuiviDTO) {
 		if (!dossierSuiviRepository.existsById(id) || !updateDossierSuiviDTO.getIdDossierSuivi().equals(id)) {
-			throw new ResourceNotFoundException(ErrorMessages.getResourceNotFoundMessage("Dossier suivi ", id));
+			throw new ResourceNotFoundException(ErrorMessages.getResourceNotFoundMessage(ENTITE_DOSSIER_SUIVI, id));
 		}
 		DossierSuivi dossierSuivi = mapper.map(updateDossierSuiviDTO, DossierSuivi.class);
 		dossierSuivi = dossierSuiviRepository.save(dossierSuivi);
@@ -82,7 +84,7 @@ public class DossierSuiviServiceImpl implements DossierSuiviService {
 	@Override
 	public void delete(Long id) {
 		DossierSuivi dossierSuivi = dossierSuiviRepository.findById(id)
-											.orElseThrow(() -> new ResourceNotFoundException(ErrorMessages.getResourceNotFoundMessage("Dossier suivi ", id)));
+											.orElseThrow(() -> new ResourceNotFoundException(ErrorMessages.getResourceNotFoundMessage(ENTITE_DOSSIER_SUIVI, id)));
 		dossierSuivi.setStatut(new Statut(EStatut.INACTIF));
 		dossierSuivi.setLastModifiedDate(Instant.now());
 		dossierSuiviRepository.save(dossierSuivi);

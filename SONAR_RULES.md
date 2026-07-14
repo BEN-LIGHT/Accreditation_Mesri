@@ -4,12 +4,39 @@ Ce document trace les anomalies SonarQube corrigées sur ce dépôt et les conve
 pour ne pas les réintroduire. Toute IA ou dev qui reprend ce code doit consulter ce fichier avant
 de toucher aux fichiers listés ci-dessous.
 
-> **Portée connue** : ce registre couvre les hash **H022 à H038**, traités et vérifiés dans le
-> code actuel (session du 2026-07-13). Les hash **H001 à H021** référencés dans un rapport
-> `sonar.txt` externe n'ont **pas transité par cet assistant** — aucune trace de leur contenu ni
-> de leur statut n'existe dans cet historique. Avant de les déclarer corrigés, relancer une analyse
-> Sonar fraîche (SonarQube/SonarCloud n'est pas connecté à cet environnement : pas de
-> `sonar-project.properties`, pas de plugin `sonar-maven-plugin` dans le `pom.xml`).
+> **Portée connue** : ce registre couvre les hash **H022 à H038** (session du 2026-07-13) et une
+> deuxième vague sans hash, basée sur un export brut de règles Sonar (session du 2026-07-14).
+> Les hash **H001 à H021** référencés dans un rapport `sonar.txt` externe n'ont **pas transité par
+> cet assistant** — le H001 (`.collect(Collectors.toList())` → `.toList()`) et le H021 (generics
+> bruts) ont été traités séparément dans l'historique de conversation, mais aucune trace de leur
+> contenu ni de leur statut n'existe dans ce fichier.
+>
+> **⚠️ Alerte fiabilité des rapports collés (2026-07-14)** : un rapport de ~114 anomalies collé
+> directement depuis l'interface SonarQube s'est révélé **majoritairement obsolète** à la
+> vérification systématique (chaque fichier relu avant modification). Sur ~40 findings vérifiés :
+> - Catégorie **fiable à 100 %** : littéraux dupliqués (S1192, "Define a constant..."), constructeur
+>   privé manquant (S1118) — tous confirmés exacts, y compris le nombre d'occurrences.
+> - Catégorie **majoritairement fantôme** : imports soi-disant inutilisés, `equals()`/`hashCode()`
+>   manquants, visibilité de champ, wildcards génériques, renommage de variable locale (parfois
+>   réclamé sur des **interfaces**, donc structurellement impossible), suppression de code commenté,
+>   passage en injection par constructeur (y compris sur des champs `@Lazy` intentionnellement
+>   field-injectés pour le pattern self-proxy). Ces findings ne correspondaient à AUCUNE ligne du
+>   code réel au moment du contrôle — le rapport reflétait probablement un commit/branche antérieur
+>   à une passe de nettoyage déjà effectuée (ou une capture d'écran désynchronisée).
+>
+> **Conséquence pratique** : ne jamais appliquer un rapport Sonar collé sans relire le fichier cible
+> au préalable. Un finding qui ne correspond à aucune ligne du fichier actuel doit être traité comme
+> potentiellement obsolète, pas comme une instruction à exécuter à l'aveugle.
+>
+> **Blocage CI distinct (non résolu)** : le job GitLab `build-sonar` (stage propre à `main`, ajouté
+> hors de ce dépôt de travail via un `.gitlab-ci.yml` différent sur `main`) exécute
+> `mvn verify sonar:sonar -Dsonar.qualitygate.wait=true` avec un Quality Gate serveur exigeant
+> (selon le commentaire du pipeline) ≥ 80 % de couverture sur le nouveau code. Le `pom.xml` de ce
+> dépôt **ne contient aucun plugin `jacoco-maven-plugin`** : aucun rapport de couverture n'est donc
+> jamais généré, et `sonar.coverage.jacoco.xmlReportPaths` pointe vers un fichier inexistant. C'est
+> la cause la plus probable d'échec du job `build-sonar`, indépendamment du nombre d'anomalies de
+> code corrigées. Non traité dans cette session (nécessite une décision produit : ajouter jacoco +
+> écrire des tests pour atteindre 80 %, ou ajuster le Quality Gate côté serveur SonarQube).
 
 ## Règles corrigées et convention à respecter
 
@@ -32,6 +59,36 @@ de toucher aux fichiers listés ci-dessous.
 | H036 | CORS `allowedOrigins("*")` non sécurisé | `SecurityConfig.java`, `application.yml` | Ne jamais mettre `*` en origine CORS : externaliser via `app.cors.allowed-origins` (property + `@Value`), liste explicite de domaines |
 | H037 | `@Transactional(rollbackFor=...)` incompatible avec l'usage réel de la méthode | `DocumentServiceImpl.java` | `rollbackFor` doit lister uniquement des exceptions **réellement levées dans le corps de la méthode annotée** ; sinon retirer l'attribut. Ne pas invoquer une méthode `@Transactional` du même bean via `this` — toujours via un champ auto-injecté `@Lazy` (pattern `self.xxx(...)`) pour que le proxy AOP s'applique |
 | H038 | Paramètre de test `@TempDir` inutilisé | `FileManagerServiceTest.java` | Supprimer tout paramètre de test (`@TempDir`, mock, etc.) non référencé dans le corps — et son import associé |
+
+## Session 2026-07-14 — vague sans hash (export brut Sonar, ~40 findings vérifiés un par un)
+
+| Règle Sonar (résumé) | Fichier(s) | Convention à respecter désormais |
+|-----------------------|------------|-----------------------------------|
+| Constructeur privé manquant (classe utilitaire) | `EndpointConfig.java`, `EStatut.java`, `LoggerUtil.java`, `MapperUtil.java` | Toute classe avec uniquement des membres `static` doit être `final` + constructeur privé vide |
+| Champ non `private` sur une entité `@OneToMany` | `SessionAccreditation.java` (`demandeAccreditations`) | Tout champ d'entité JPA doit être `private`, jamais package-private, même si `@Getter`/`@Setter` Lombok sont déjà présents |
+| `.collect(Collectors.toList())` → `.toList()` (occurrences ratées lors de la passe H001) | `DemandeWorkflowController.java`, `PaiementController.java` | Rechercher `Collectors.toList` en **fully-qualified** (`java.util.stream.Collectors.toList()`) en plus de la forme importée — les deux formes existent dans ce dépôt |
+| `Statut` référencé par une entité `Serializable` sans l'être elle-même (S1948) | `Statut.java` | Toute classe référencée en `@ManyToOne`/`@OneToOne` par `AbstractAuditingEntity` (qui implémente `Serializable`) doit elle-même `implements Serializable` — ne jamais marquer le champ `transient` à la place (perte silencieuse de données à la désérialisation) |
+| Littéral dupliqué ≥ 3 fois (S1192) | 24 fichiers (`ArreteController`, `CommissaireExpertController`, `CritereEligibiliteController`, `PaiementController`, `PaiementService`, et 19 `*ServiceImpl` — voir git log du commit de cette session) | Extraire en `private static final String` nommé `CLE_xxx` (clé de `Map`/JSON) ou `ENTITE_xxx`/`MSG_xxx` (préfixe de message d'erreur `ErrorMessages.getResourceNotFoundMessage`). **Exception** : une valeur d'attribut d'annotation (`@RequestParam(value = "...")`) n'est pas comptée par Sonar dans ce rule — ne pas la remplacer par la constante, elle reste un littéral inline |
+
+### Findings du même rapport confirmés **obsolètes** (non appliqués — ne pas réintroduire aveuglément si un futur rapport les répète sans vérification manuelle)
+
+Imports « inutilisés » sur `DocumentController`, `DossierSuiviController`, `SessionController`,
+`TypeDocumentController`, `TypeNotificationController`, `TypeRechercheController`,
+`DossierSuiviDTO`, `EtablissementDTO`, `TypeEtablissementDTO`, `TypeRechercheDTO`, `UserDTO`,
+`Annee`, `Document`, `DossierSuivi`, `Etablissement`, `Promoteur`, `ResponsableEtablissement`,
+`User`, `CommissaireExpertRepository`, `TypeDocumentRepository`, `NumeroAccreditationService`,
+`SessionAccreditationService`, `TypeEtablissementService` ; `equals()` manquant sur `Equipe`,
+`Etablissement`, `ResponsableEtablissement` (déjà présents) ; champ non privé sur `Annee`
+(déjà privé) ; renommage `IdTypeNotification`/`IdTypeRecherche` (déjà `idTypeNotification`/
+`idTypeRecherche`) ; wildcards génériques sur `CommissaireExpertController` (aucun présent) ;
+champ `workflowService` inutilisé sur `PaiementController` (n'existe pas dans ce fichier) ;
+code commenté dans `DemandeWorkflow.java` (aucun) ; injection par constructeur sur
+`AffectationDossierServiceImpl`/`DocumentServiceImpl` (déjà en place via `@RequiredArgsConstructor`,
+seul le champ `self` `@Lazy` est field-injected, intentionnellement) ; renommage de variable locale
+sur `DemandeAccreditationService`, `DossierSuiviService`, `EtablissementService`, `PromoteurService`,
+`TypeDemandeService` (ce sont des **interfaces**, aucun corps de méthode) ; complexité cognitive
+25→15 sur `DemandeWorkflowService` (structure déjà décomposée en méthodes privées, finding non
+reproductible tel quel).
 
 ## Conventions transverses (déjà en place, à ne pas casser)
 
@@ -57,3 +114,8 @@ de toucher aux fichiers listés ci-dessous.
    `sonar-project.properties`) : la seule source de vérité pour un nouveau rapport est un export
    manuel `sonar.txt` fourni explicitement — ne jamais prétendre avoir « relancé Sonar » sans un
    accès réel à un serveur SonarQube/SonarCloud.
+5. **Toujours relire le fichier cible avant d'appliquer un finding collé.** Un rapport Sonar externe
+   (copié depuis l'UI, exporté en texte) peut être désynchronisé du commit courant. Si le pattern
+   signalé n'existe pas dans le fichier actuel (import absent, méthode déjà présente, champ déjà
+   privé...), ne pas l'appliquer et le consigner comme obsolète plutôt que de forcer une modification
+   sur du code qui ne correspond pas à la description (cf. section "obsolètes" du 2026-07-14).

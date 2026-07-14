@@ -10,6 +10,7 @@ import jakarta.persistence.*;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 @Getter
 @Setter
@@ -19,7 +20,7 @@ import java.util.List;
 @Table(name = "session_accreditation")
 public class SessionAccreditation extends AbstractAuditingEntity {
 	@OneToMany(mappedBy = "sessionAccreditation", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
-	List<DemandeAccreditation> demandeAccreditations;
+	private List<DemandeAccreditation> demandeAccreditations;
 	@Id
 	@GeneratedValue(strategy = GenerationType.IDENTITY)
 	@Column(name = "id_session")
@@ -55,4 +56,15 @@ public class SessionAccreditation extends AbstractAuditingEntity {
 			inverseJoinColumns = @JoinColumn(name = "id_type_demande"))
 	private List<TypeDemande> typesDemandeCouverts = new ArrayList<>();
 
+	@Override
+	public boolean equals(Object o) {
+		if (this == o) return true;
+		if (!(o instanceof SessionAccreditation that)) return false;
+		return idSession != null && Objects.equals(idSession, that.idSession);
+	}
+
+	@Override
+	public int hashCode() {
+		return getClass().hashCode();
+	}
 }

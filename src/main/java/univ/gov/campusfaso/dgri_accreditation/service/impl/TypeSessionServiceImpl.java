@@ -19,6 +19,8 @@ import java.util.List;
 @Service
 @RequiredArgsConstructor
 public class TypeSessionServiceImpl implements TypeSessionService {
+    private static final String ENTITE_TYPE_SESSION = "Type session";
+
     private final TypeSessionRepository typeSessionRepository;
     private final Mapper mapper;
 
@@ -33,7 +35,7 @@ public class TypeSessionServiceImpl implements TypeSessionService {
     @Override
     public TypeSessionDTO findById(Long id) {
         TypeSession typeSession = typeSessionRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException(ErrorMessages.getResourceNotFoundMessage("Type session", id)));
+                .orElseThrow(() -> new ResourceNotFoundException(ErrorMessages.getResourceNotFoundMessage(ENTITE_TYPE_SESSION, id)));
         return mapToDTO(typeSession);
     }
 
@@ -53,7 +55,7 @@ public class TypeSessionServiceImpl implements TypeSessionService {
     @Override
     public TypeSessionDTO update(Long id, TypeSessionDTO updateTypeSessionDTO) {
         if (!typeSessionRepository.existsById(id) || !updateTypeSessionDTO.getIdTypeSession().equals(id)) {
-            throw new ResourceNotFoundException(ErrorMessages.getResourceNotFoundMessage("Type session", id));
+            throw new ResourceNotFoundException(ErrorMessages.getResourceNotFoundMessage(ENTITE_TYPE_SESSION, id));
         }
         TypeSession typeSession = mapper.map(updateTypeSessionDTO, TypeSession.class);
         typeSession = typeSessionRepository.save(typeSession);
@@ -63,7 +65,7 @@ public class TypeSessionServiceImpl implements TypeSessionService {
     @Override
     public void delete(Long id) {
         TypeSession typeSession = typeSessionRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException(ErrorMessages.getResourceNotFoundMessage("Type session", id)));
+                .orElseThrow(() -> new ResourceNotFoundException(ErrorMessages.getResourceNotFoundMessage(ENTITE_TYPE_SESSION, id)));
         typeSession.setStatut(new Statut(EStatut.INACTIF));
         typeSession.setLastModifiedDate(Instant.now());
         typeSessionRepository.save(typeSession);

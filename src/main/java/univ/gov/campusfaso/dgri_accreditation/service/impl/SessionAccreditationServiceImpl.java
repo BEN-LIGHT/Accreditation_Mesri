@@ -27,6 +27,8 @@ import java.util.List;
 @RequiredArgsConstructor
 @Slf4j
 public class SessionAccreditationServiceImpl implements SessionAccreditationService {
+	private static final String ENTITE_SESSION = "Session";
+
 	private final SessionAccreditationRepository sessionAccreditationRepository;
 	private final AnneeRepository anneeRepository;
 	private final TypeDemandeRepository typeDemandeRepository;
@@ -44,7 +46,7 @@ public class SessionAccreditationServiceImpl implements SessionAccreditationServ
 	@Override
 	public SessionAccreditationDTO findById(Long id) {
 		SessionAccreditation sessionAccreditation = sessionAccreditationRepository.findById(id)
-															.orElseThrow(() -> new ResourceNotFoundException(ErrorMessages.getResourceNotFoundMessage("Session", id)));
+															.orElseThrow(() -> new ResourceNotFoundException(ErrorMessages.getResourceNotFoundMessage(ENTITE_SESSION, id)));
 		return mapToDTO(sessionAccreditation);
 	}
 	
@@ -82,9 +84,9 @@ public class SessionAccreditationServiceImpl implements SessionAccreditationServ
 	public SessionAccreditationDTO update(Long id, SessionAccreditationDTO updateSessionDTO) {
 
 		SessionAccreditation existante = sessionAccreditationRepository.findById(id)
-				.orElseThrow(() -> new ResourceNotFoundException(ErrorMessages.getResourceNotFoundMessage("Session", id)));
+				.orElseThrow(() -> new ResourceNotFoundException(ErrorMessages.getResourceNotFoundMessage(ENTITE_SESSION, id)));
 		if (!updateSessionDTO.getIdSession().equals(id)) {
-			throw new ResourceNotFoundException(ErrorMessages.getResourceNotFoundMessage("Session", id));
+			throw new ResourceNotFoundException(ErrorMessages.getResourceNotFoundMessage(ENTITE_SESSION, id));
 		}
 		if (updateSessionDTO.getAnnee() == null || updateSessionDTO.getAnnee().getIdAnnee() == null) {
 			throw new IllegalArgumentException("L'année (id) est obligatoire pour modifier une session");
@@ -114,7 +116,7 @@ public class SessionAccreditationServiceImpl implements SessionAccreditationServ
 	@Override
 	public void delete(Long id) {
 		SessionAccreditation sessionAccreditation = sessionAccreditationRepository.findById(id)
-															.orElseThrow(() -> new ResourceNotFoundException(ErrorMessages.getResourceNotFoundMessage("Session", id)));
+															.orElseThrow(() -> new ResourceNotFoundException(ErrorMessages.getResourceNotFoundMessage(ENTITE_SESSION, id)));
 		sessionAccreditation.setStatut(new Statut(EStatut.INACTIF));
 		sessionAccreditation.setLastModifiedDate(Instant.now());
 		sessionAccreditationRepository.save(sessionAccreditation);

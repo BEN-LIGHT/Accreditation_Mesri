@@ -36,6 +36,8 @@ import java.util.*;
 @Slf4j
 public class DocumentServiceImpl implements DocumentService {
 
+	private static final String ENTITE_DOCUMENT = "Document ";
+
 	private final DocumentRepository documentRepository;
 	private final DossierSuiviRepository dossierSuiviRepository;
 	private final NotificationRepository notificationRepository;
@@ -75,7 +77,7 @@ public class DocumentServiceImpl implements DocumentService {
 	@Override
 	public DocumentDTO findById(Long id) {
 		Document document = documentRepository.findById(id)
-									.orElseThrow(() -> new ResourceNotFoundException(ErrorMessages.getResourceNotFoundMessage("Document ", id)));
+									.orElseThrow(() -> new ResourceNotFoundException(ErrorMessages.getResourceNotFoundMessage(ENTITE_DOCUMENT, id)));
 		return mapToDTO(document);
 	}
 	
@@ -128,9 +130,9 @@ public class DocumentServiceImpl implements DocumentService {
 	@Override
 	public DocumentDTO update(Long id, DocumentDTO documentDTO) {
 		Document existant = documentRepository.findById(id)
-					.orElseThrow(() -> new ResourceNotFoundException(ErrorMessages.getResourceNotFoundMessage("Document ", id)));
+					.orElseThrow(() -> new ResourceNotFoundException(ErrorMessages.getResourceNotFoundMessage(ENTITE_DOCUMENT, id)));
 		if (!documentDTO.getIdDocument().equals(id)) {
-			throw new ResourceNotFoundException(ErrorMessages.getResourceNotFoundMessage("Document ", id));
+			throw new ResourceNotFoundException(ErrorMessages.getResourceNotFoundMessage(ENTITE_DOCUMENT, id));
 		}
 		Document document = mapper.map(documentDTO, Document.class);
 		// Idem qu'à la création : un appelant qui ne renvoie pas le statut de
@@ -237,7 +239,7 @@ public class DocumentServiceImpl implements DocumentService {
 	@Override
 	public void delete(Long id) {
 		Document document = documentRepository.findById(id)
-									.orElseThrow(() -> new ResourceNotFoundException(ErrorMessages.getResourceNotFoundMessage("Document ", id)));
+									.orElseThrow(() -> new ResourceNotFoundException(ErrorMessages.getResourceNotFoundMessage(ENTITE_DOCUMENT, id)));
 		document.setStatut(new Statut(EStatut.INACTIF));
 		document.setLastModifiedDate(Instant.now());
 		documentRepository.save(document);
@@ -246,7 +248,7 @@ public class DocumentServiceImpl implements DocumentService {
 	@Override
 	public DocumentDTO valider(Long id, String commentaire) {
 		Document document = documentRepository.findById(id)
-									.orElseThrow(() -> new ResourceNotFoundException(ErrorMessages.getResourceNotFoundMessage("Document ", id)));
+									.orElseThrow(() -> new ResourceNotFoundException(ErrorMessages.getResourceNotFoundMessage(ENTITE_DOCUMENT, id)));
 		document.setStatutValidation(EStatutValidationDocument.VALIDEE);
 		document.setCommentaireValidation(commentaire);
 		document.setValidePar(acteurCourant());
@@ -259,7 +261,7 @@ public class DocumentServiceImpl implements DocumentService {
 	@Override
 	public DocumentDTO rejeter(Long id, String motif) {
 		Document document = documentRepository.findById(id)
-									.orElseThrow(() -> new ResourceNotFoundException(ErrorMessages.getResourceNotFoundMessage("Document ", id)));
+									.orElseThrow(() -> new ResourceNotFoundException(ErrorMessages.getResourceNotFoundMessage(ENTITE_DOCUMENT, id)));
 		document.setStatutValidation(EStatutValidationDocument.REJETEE);
 		document.setCommentaireValidation(motif);
 		document.setValidePar(acteurCourant());

@@ -19,6 +19,8 @@ import java.util.List;
 @Service
 @RequiredArgsConstructor
 public class TypeDemandeServiceImpl implements TypeDemandeService {
+	private static final String ENTITE_TYPE_DEMANDE = "type demande";
+
 	private final TypeDemandeRepository typeDemandeRepository;
 	private final Mapper mapper;
 	
@@ -33,7 +35,7 @@ public class TypeDemandeServiceImpl implements TypeDemandeService {
 	@Override
 	public TypeDemandeDTO findById(Long id) {
 		TypeDemande typeDemande = typeDemandeRepository.findById(id)
-										  .orElseThrow(() -> new ResourceNotFoundException(ErrorMessages.getResourceNotFoundMessage("type demande", id)));
+										  .orElseThrow(() -> new ResourceNotFoundException(ErrorMessages.getResourceNotFoundMessage(ENTITE_TYPE_DEMANDE, id)));
 		return mapToDTO(typeDemande);
 	}
 	
@@ -53,7 +55,7 @@ public class TypeDemandeServiceImpl implements TypeDemandeService {
 	@Override
 	public TypeDemandeDTO update(Long id, TypeDemandeDTO updateTypeDemandeDTO) {
 		if (!typeDemandeRepository.existsById(id) || !updateTypeDemandeDTO.getIdTypeDemande().equals(id)) {
-			throw new ResourceNotFoundException(ErrorMessages.getResourceNotFoundMessage("type demande", id));
+			throw new ResourceNotFoundException(ErrorMessages.getResourceNotFoundMessage(ENTITE_TYPE_DEMANDE, id));
 		}
 		TypeDemande typeDemande = mapper.map(updateTypeDemandeDTO, TypeDemande.class);
 		typeDemande = typeDemandeRepository.save(typeDemande);
@@ -63,7 +65,7 @@ public class TypeDemandeServiceImpl implements TypeDemandeService {
 	@Override
 	public void delete(Long id) {
 		TypeDemande typeDemande = typeDemandeRepository.findById(id)
-										  .orElseThrow(() -> new ResourceNotFoundException(ErrorMessages.getResourceNotFoundMessage("type demande", id)));
+										  .orElseThrow(() -> new ResourceNotFoundException(ErrorMessages.getResourceNotFoundMessage(ENTITE_TYPE_DEMANDE, id)));
 		typeDemande.setStatut(new Statut(EStatut.INACTIF));
 		typeDemande.setLastModifiedDate(Instant.now());
 		typeDemandeRepository.save(typeDemande);

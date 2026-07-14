@@ -31,6 +31,8 @@ import java.util.Map;
 @RequestMapping(EndpointConfig.URI_PREFIX + EndpointConfig.CRITERES_ELIGIBILITE)
 public class CritereEligibiliteController {
 
+    private static final String CLE_ACTIF = "actif";
+
     private final CritereEligibiliteRepository repository;
     private final TypeDemandeRepository typeDemandeRepository;
 
@@ -85,7 +87,7 @@ public class CritereEligibiliteController {
         c.setNiveau(ENiveauCritere.valueOf(niveau));
         Object dev = body.get("dateEntreeVigueur");
         c.setDateEntreeVigueur(dev != null ? LocalDate.parse(dev.toString()) : LocalDate.now());
-        c.setActif(body.get("actif") == null || Boolean.TRUE.equals(body.get("actif")));
+        c.setActif(body.get(CLE_ACTIF) == null || Boolean.TRUE.equals(body.get(CLE_ACTIF)));
         c.setTypeDemande(td);
         Object typeCritereRaw = body.get("typeCritere");
         if (typeCritereRaw != null) {
@@ -116,7 +118,7 @@ public class CritereEligibiliteController {
         m.put("niveau", c.getNiveau());
         m.put("typeCritere", c.getTypeCritere());
         m.put("dateEntreeVigueur", c.getDateEntreeVigueur());
-        m.put("actif", c.isActif());
+        m.put(CLE_ACTIF, c.isActif());
         if (c.getTypeDemande() != null) {
             m.put("idTypeDemande", c.getTypeDemande().getIdTypeDemande());
             m.put("libelleTypeDemande", c.getTypeDemande().getLibelleTypeDemande());

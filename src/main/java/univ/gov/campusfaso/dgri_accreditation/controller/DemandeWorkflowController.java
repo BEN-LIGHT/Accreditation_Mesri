@@ -247,7 +247,7 @@ public class DemandeWorkflowController {
                     ligne.put("changedBy", h.getChangedBy());
                     return ligne;
                 })
-                .collect(java.util.stream.Collectors.toList());
+                .toList();
         return ResponseEntity.ok(reponse);
     }
 

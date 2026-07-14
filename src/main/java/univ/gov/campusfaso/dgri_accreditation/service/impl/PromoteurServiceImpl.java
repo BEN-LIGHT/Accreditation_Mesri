@@ -19,6 +19,8 @@ import java.util.List;
 @Service
 @RequiredArgsConstructor
 public class PromoteurServiceImpl implements PromoteurService {
+	private static final String ENTITE_PROMOTEUR = "Promoteur";
+
 	private final PromoteurRepository promoteurRepository;
 	private final Mapper mapper;
 	
@@ -34,7 +36,7 @@ public class PromoteurServiceImpl implements PromoteurService {
 	@Override
 	public PromoteurDTO findById(Long id) {
 		Promoteur promoteur = promoteurRepository.findById(id)
-									  .orElseThrow(() -> new ResourceNotFoundException(ErrorMessages.getResourceNotFoundMessage("Promoteur", id)));
+									  .orElseThrow(() -> new ResourceNotFoundException(ErrorMessages.getResourceNotFoundMessage(ENTITE_PROMOTEUR, id)));
 		return mapToDTO(promoteur);
 	}
 	
@@ -55,7 +57,7 @@ public class PromoteurServiceImpl implements PromoteurService {
 	@Override
 	public PromoteurDTO update(Long id, PromoteurDTO updatePromoteurDTO) {
 		if (!promoteurRepository.existsById(id) || !updatePromoteurDTO.getIdPromoteur().equals(id)) {
-			throw new ResourceNotFoundException(ErrorMessages.getResourceNotFoundMessage("Promoteur", id));
+			throw new ResourceNotFoundException(ErrorMessages.getResourceNotFoundMessage(ENTITE_PROMOTEUR, id));
 		}
 		Promoteur promoteur = mapper.map(updatePromoteurDTO, Promoteur.class);
 		promoteur.setLastModifiedDate(Instant.now());
@@ -66,7 +68,7 @@ public class PromoteurServiceImpl implements PromoteurService {
 	@Override
 	public void delete(Long id) {
 		Promoteur promoteur = promoteurRepository.findById(id)
-									  .orElseThrow(() -> new ResourceNotFoundException(ErrorMessages.getResourceNotFoundMessage("Promoteur", id)));
+									  .orElseThrow(() -> new ResourceNotFoundException(ErrorMessages.getResourceNotFoundMessage(ENTITE_PROMOTEUR, id)));
 		promoteur.setStatut(new Statut(EStatut.INACTIF));
 		promoteur.setLastModifiedDate(Instant.now());
 		promoteurRepository.save(promoteur);

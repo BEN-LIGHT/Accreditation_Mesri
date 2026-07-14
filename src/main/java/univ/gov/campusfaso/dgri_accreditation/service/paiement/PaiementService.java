@@ -42,6 +42,8 @@ import java.util.Map;
 @Service
 public class PaiementService {
 
+    private static final String ENTITE_PAIEMENT = "Paiement";
+
     private final PaiementRepository paiementRepository;
     private final FraisAnalyseRepository fraisAnalyseRepository;
     private final FasoArzekaClient fasoArzekaClient;
@@ -105,7 +107,7 @@ public class PaiementService {
 
         Paiement enregistre = paiementRepository.save(paiement);
         enregistre.setUrlRedirection(reponse.urlRedirection);
-        auditService.tracer("PAIEMENT_INITIE", "Paiement", enregistre.getIdPaiement(),
+        auditService.tracer("PAIEMENT_INITIE", ENTITE_PAIEMENT, enregistre.getIdPaiement(),
                 "ref=" + reponse.referenceExterne);
         enregistrerHistorique(enregistre, null, EStatutPaiement.EN_ATTENTE, "Paiement initié");
         return enregistre;
@@ -151,7 +153,7 @@ public class PaiementService {
                     EStatutPaiement ancien = p.getStatutPaiement();
                     p.setStatutPaiement(EStatutPaiement.VALIDE);
                     p.setDatePaiement(Instant.now());
-                    auditService.tracer("PAIEMENT_SIMULE_VALIDE", "Paiement", p.getIdPaiement(), null);
+                    auditService.tracer("PAIEMENT_SIMULE_VALIDE", ENTITE_PAIEMENT, p.getIdPaiement(), null);
                     enregistrerHistorique(p, ancien, EStatutPaiement.VALIDE, "Validation simulée");
                     envoyerEmailConfirmation(p);
                     return p;
@@ -175,12 +177,12 @@ public class PaiementService {
         if (statut == FasoArzekaClient.StatutPaiementExterne.VALIDE) {
             paiement.setStatutPaiement(EStatutPaiement.VALIDE);
             paiement.setDatePaiement(Instant.now());
-            auditService.tracer("PAIEMENT_VALIDE", "Paiement", paiement.getIdPaiement(), null);
+            auditService.tracer("PAIEMENT_VALIDE", ENTITE_PAIEMENT, paiement.getIdPaiement(), null);
             enregistrerHistorique(paiement, ancien, EStatutPaiement.VALIDE, "Confirmé par callback Faso Arzéka");
             envoyerEmailConfirmation(paiement);
         } else if (statut == FasoArzekaClient.StatutPaiementExterne.ECHOUE) {
             paiement.setStatutPaiement(EStatutPaiement.ECHOUE);
-            auditService.tracer("PAIEMENT_ECHOUE", "Paiement", paiement.getIdPaiement(), null);
+            auditService.tracer("PAIEMENT_ECHOUE", ENTITE_PAIEMENT, paiement.getIdPaiement(), null);
             enregistrerHistorique(paiement, ancien, EStatutPaiement.ECHOUE, "Échec confirmé par callback Faso Arzéka");
         }
         return paiement;

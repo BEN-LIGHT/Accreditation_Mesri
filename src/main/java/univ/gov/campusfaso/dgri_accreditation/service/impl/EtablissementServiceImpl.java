@@ -23,7 +23,9 @@ import java.util.List;
 @Service
 @RequiredArgsConstructor
 public class EtablissementServiceImpl implements EtablissementService {
-	
+
+	private static final String ENTITE_ETABLISSEMENT = "Etablissement ";
+
 	private final EtablissementRepository etablissementRepository;
 	private final PromoteurRepository promoteurRepository;
 	private final TypeRechercheRepository typeRechercheRepository;
@@ -43,7 +45,7 @@ public class EtablissementServiceImpl implements EtablissementService {
 	@Override
 	public EtablissementDTO findById(Long id) {
 		Etablissement etablissement = etablissementRepository.findById(id)
-											  .orElseThrow(() -> new ResourceNotFoundException(ErrorMessages.getResourceNotFoundMessage("Etablissement ", id)));
+											  .orElseThrow(() -> new ResourceNotFoundException(ErrorMessages.getResourceNotFoundMessage(ENTITE_ETABLISSEMENT, id)));
 		return mapToDTO(etablissement);
 		
 	}
@@ -92,9 +94,9 @@ public class EtablissementServiceImpl implements EtablissementService {
 	@Override
 	public EtablissementDTO update(Long id, EtablissementDTO updateEtablissementDTO) {
 		Etablissement existant = etablissementRepository.findById(id)
-				.orElseThrow(() -> new ResourceNotFoundException(ErrorMessages.getResourceNotFoundMessage("Etablissement ", id)));
+				.orElseThrow(() -> new ResourceNotFoundException(ErrorMessages.getResourceNotFoundMessage(ENTITE_ETABLISSEMENT, id)));
 		if (!updateEtablissementDTO.getIdEtablissement().equals(id)) {
-			throw new ResourceNotFoundException(ErrorMessages.getResourceNotFoundMessage("Etablissement ", id));
+			throw new ResourceNotFoundException(ErrorMessages.getResourceNotFoundMessage(ENTITE_ETABLISSEMENT, id));
 		}
 
 		Etablissement etablissement = mapper.map(updateEtablissementDTO, Etablissement.class);
@@ -110,7 +112,7 @@ public class EtablissementServiceImpl implements EtablissementService {
 	@Override
 	public void delete(Long id) {
 		Etablissement etablissement = etablissementRepository.findById(id)
-											  .orElseThrow(() -> new ResourceNotFoundException(ErrorMessages.getResourceNotFoundMessage("Etablissement ", id)));
+											  .orElseThrow(() -> new ResourceNotFoundException(ErrorMessages.getResourceNotFoundMessage(ENTITE_ETABLISSEMENT, id)));
 		etablissement.setStatut(new Statut(EStatut.INACTIF));
 		etablissement.setLastModifiedDate(Instant.now());
 		etablissementRepository.save(etablissement);

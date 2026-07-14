@@ -21,6 +21,8 @@ import java.util.List;
 @Service
 @RequiredArgsConstructor
 public class EquipeServiceImpl implements EquipeService {
+    private static final String ENTITE_EQUIPE = "Equipe";
+
     private final EquipeRepository equipeRepository;
     private final TypeEquipeRepository typeEquipeRepository;
     private final PromoteurRepository promoteurRepository;
@@ -45,7 +47,7 @@ public class EquipeServiceImpl implements EquipeService {
     @Override
     public EquipeDTO findById(Long id) {
         Equipe equipe = equipeRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException(ErrorMessages.getResourceNotFoundMessage("Equipe", id)));
+                .orElseThrow(() -> new ResourceNotFoundException(ErrorMessages.getResourceNotFoundMessage(ENTITE_EQUIPE, id)));
         return mapToDTO(equipe);
     }
 
@@ -78,7 +80,7 @@ public class EquipeServiceImpl implements EquipeService {
     @Override
     public EquipeDTO update(Long id, EquipeDTO updateEquipeDTO) {
         if (!equipeRepository.existsById(id) || !updateEquipeDTO.getIdEquipe().equals(id)) {
-            throw new ResourceNotFoundException(ErrorMessages.getResourceNotFoundMessage("Equipe", id));
+            throw new ResourceNotFoundException(ErrorMessages.getResourceNotFoundMessage(ENTITE_EQUIPE, id));
         }
         Equipe equipe = mapper.map(updateEquipeDTO, Equipe.class);
         equipe = equipeRepository.save(equipe);
@@ -88,7 +90,7 @@ public class EquipeServiceImpl implements EquipeService {
     @Override
     public void delete(Long id) {
         Equipe equipe = equipeRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException(ErrorMessages.getResourceNotFoundMessage("Equipe", id)));
+                .orElseThrow(() -> new ResourceNotFoundException(ErrorMessages.getResourceNotFoundMessage(ENTITE_EQUIPE, id)));
         equipe.setStatut(new Statut(EStatut.INACTIF));
         equipe.setLastModifiedDate(Instant.now());
         equipeRepository.save(equipe);

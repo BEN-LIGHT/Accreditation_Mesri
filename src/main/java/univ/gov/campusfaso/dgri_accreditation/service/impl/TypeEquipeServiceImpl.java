@@ -20,6 +20,8 @@ import java.util.List;
 @Service
 @RequiredArgsConstructor
 public class TypeEquipeServiceImpl implements TypeEquipeService {
+    private static final String ENTITE_TYPE_EQUIPE = "Type equipe";
+
     private final TypeEquipeRepository typeEquipeRepository;
     private final TypeEtablissementRepository typeEtablissementRepository;
     private final Mapper mapper;
@@ -43,7 +45,7 @@ public class TypeEquipeServiceImpl implements TypeEquipeService {
     @Override
     public TypeEquipeDTO findById(Long id) {
         TypeEquipe typeEquipe = typeEquipeRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException(ErrorMessages.getResourceNotFoundMessage("Type equipe", id)));
+                .orElseThrow(() -> new ResourceNotFoundException(ErrorMessages.getResourceNotFoundMessage(ENTITE_TYPE_EQUIPE, id)));
         return mapToDTO(typeEquipe);
     }
 
@@ -71,7 +73,7 @@ public class TypeEquipeServiceImpl implements TypeEquipeService {
     @Override
     public TypeEquipeDTO update(Long id, TypeEquipeDTO updateTypeEquipeDTO) {
         if (!typeEquipeRepository.existsById(id) || !updateTypeEquipeDTO.getIdTypeEquipe().equals(id)) {
-            throw new ResourceNotFoundException(ErrorMessages.getResourceNotFoundMessage("Type equipe", id));
+            throw new ResourceNotFoundException(ErrorMessages.getResourceNotFoundMessage(ENTITE_TYPE_EQUIPE, id));
         }
         if (updateTypeEquipeDTO.getTypeEtablissement() == null
                 || updateTypeEquipeDTO.getTypeEtablissement().getIdTypeEtablissement() == null) {
@@ -89,7 +91,7 @@ public class TypeEquipeServiceImpl implements TypeEquipeService {
     @Override
     public void delete(Long id) {
         TypeEquipe typeEquipe = typeEquipeRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException(ErrorMessages.getResourceNotFoundMessage("Type equipe", id)));
+                .orElseThrow(() -> new ResourceNotFoundException(ErrorMessages.getResourceNotFoundMessage(ENTITE_TYPE_EQUIPE, id)));
         typeEquipe.setStatut(new Statut(EStatut.INACTIF));
         typeEquipe.setLastModifiedDate(Instant.now());
         typeEquipeRepository.save(typeEquipe);

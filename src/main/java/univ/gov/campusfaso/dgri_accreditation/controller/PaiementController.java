@@ -12,7 +12,6 @@ import univ.gov.campusfaso.dgri_accreditation.entities.Paiement;
 import univ.gov.campusfaso.dgri_accreditation.enums.EModePaiement;
 import univ.gov.campusfaso.dgri_accreditation.repositories.DemandeAccreditationRepository;
 import univ.gov.campusfaso.dgri_accreditation.repositories.FraisAnalyseRepository;
-import univ.gov.campusfaso.dgri_accreditation.service.DemandeWorkflowService;
 import univ.gov.campusfaso.dgri_accreditation.service.paiement.FasoArzekaClient;
 import univ.gov.campusfaso.dgri_accreditation.service.paiement.PaiementService;
 
@@ -32,9 +31,13 @@ import java.util.Map;
 @RequestMapping(EndpointConfig.URI_PREFIX + EndpointConfig.PAIEMENTS)
 public class PaiementController {
 
+    private static final String CLE_MONTANT = "montant";
+    private static final String CLE_REFERENCE = "reference";
+    private static final String CLE_STATUT_PAIEMENT = "statutPaiement";
+    private static final String CLE_MESSAGE = "message";
+
     private final PaiementService paiementService;
     private final DemandeAccreditationRepository demandeRepository;
-    private final DemandeWorkflowService workflowService;
     private final FraisAnalyseRepository fraisAnalyseRepository;
     private final FasoArzekaClient fasoArzekaClient;
     private final ObjectMapper objectMapper;
@@ -42,13 +45,11 @@ public class PaiementController {
     @Autowired
     public PaiementController(PaiementService paiementService,
                               DemandeAccreditationRepository demandeRepository,
-                              DemandeWorkflowService workflowService,
                               FraisAnalyseRepository fraisAnalyseRepository,
                               FasoArzekaClient fasoArzekaClient,
                               ObjectMapper objectMapper) {
         this.paiementService = paiementService;
         this.demandeRepository = demandeRepository;
-        this.workflowService = workflowService;
         this.fraisAnalyseRepository = fraisAnalyseRepository;
         this.fasoArzekaClient = fasoArzekaClient;
         this.objectMapper = objectMapper;
@@ -73,7 +74,7 @@ public class PaiementController {
             reponse.put("idDemande", idDemande);
             reponse.put("idTypeDemande", idType);
             reponse.put("libelleTypeDemande", demande.getTypeDemande().getLibelleTypeDemande());
-            reponse.put("montant", frais != null ? frais.getMontant() : null);
+            reponse.put(CLE_MONTANT, frais != null ? frais.getMontant() : null);
             reponse.put("devise", "FCFA");
             return ResponseEntity.ok(reponse);
         }).orElse(ResponseEntity.notFound().build());
@@ -92,9 +93,9 @@ public class PaiementController {
             Paiement paiement = paiementService.initierPaiement(d, mode);
             Map<String, Object> reponse = new LinkedHashMap<>();
             reponse.put("idPaiement", paiement.getIdPaiement());
-            reponse.put("reference", paiement.getReferenceExterne());
-            reponse.put("montant", paiement.getMontant());
-            reponse.put("statutPaiement", paiement.getStatutPaiement());
+            reponse.put(CLE_REFERENCE, paiement.getReferenceExterne());
+            reponse.put(CLE_MONTANT, paiement.getMontant());
+            reponse.put(CLE_STATUT_PAIEMENT, paiement.getStatutPaiement());
             reponse.put("urlRedirection", paiement.getUrlRedirection());
             return ResponseEntity.ok(reponse);
         }).orElse(ResponseEntity.notFound().build());
@@ -116,19 +117,19 @@ public class PaiementController {
 
         if (!fasoArzekaClient.callbackEstAuthentique(corpsBrut, signature)) {
             return ResponseEntity.status(401)
-                    .body(Map.of("message", "Signature de callback invalide."));
+                    .body(Map.of(CLE_MESSAGE, "Signature de callback invalide."));
         }
 
         String reference = referenceParam != null ? referenceParam : extraireReference(corpsBrut);
         if (reference == null) {
             return ResponseEntity.badRequest()
-                    .body(Map.of("message", "Référence de paiement absente du callback."));
+                    .body(Map.of(CLE_MESSAGE, "Référence de paiement absente du callback."));
         }
 
         Paiement paiement = paiementService.confirmerPaiement(reference);
         Map<String, Object> reponse = new LinkedHashMap<>();
-        reponse.put("reference", reference);
-        reponse.put("statutPaiement", paiement.getStatutPaiement());
+        reponse.put(CLE_REFERENCE, reference);
+        reponse.put(CLE_STATUT_PAIEMENT, paiement.getStatutPaiement());
         return ResponseEntity.ok(reponse);
     }
 
@@ -141,7 +142,7 @@ public class PaiementController {
     public ResponseEntity<Map<String, Object>> statut(@RequestParam Long idDemande) {
         Map<String, Object> reponse = new LinkedHashMap<>();
         reponse.put("idDemande", idDemande);
-        reponse.put("statutPaiement", paiementService.statutPourDemande(idDemande));
+        reponse.put(CLE_STATUT_PAIEMENT, paiementService.statutPourDemande(idDemande));
         return ResponseEntity.ok(reponse);
     }
 
@@ -158,7 +159,7 @@ public class PaiementController {
                     ligne.put("commentaire", h.getCommentaire());
                     return ligne;
                 })
-                .collect(java.util.stream.Collectors.toList());
+                .toList();
         return ResponseEntity.ok(reponse);
     }
 
@@ -167,7 +168,7 @@ public class PaiementController {
         if (corpsBrut == null || corpsBrut.trim().isEmpty()) return null;
         try {
             Map<?, ?> body = objectMapper.readValue(corpsBrut, Map.class);
-            for (String cle : new String[]{"reference", "transactionId", "id"}) {
+            for (String cle : new String[]{CLE_REFERENCE, "transactionId", "id"}) {
                 Object v = body.get(cle);
                 if (v != null) return v.toString();
             }
@@ -202,11 +203,11 @@ public class PaiementController {
             // tronqué). On extrait uniquement les champs scalaires.
             Map<String, Object> reponse = new HashMap<>();
             reponse.put("idPaiement", paiement.getIdPaiement());
-            reponse.put("statutPaiement", paiement.getStatutPaiement());
+            reponse.put(CLE_STATUT_PAIEMENT, paiement.getStatutPaiement());
             reponse.put("modePaiement", paiement.getModePaiement());
-            reponse.put("montant", paiement.getMontant());
-            reponse.put("reference", paiement.getReferenceExterne());
-            reponse.put("message",
+            reponse.put(CLE_MONTANT, paiement.getMontant());
+            reponse.put(CLE_REFERENCE, paiement.getReferenceExterne());
+            reponse.put(CLE_MESSAGE,
                     "Paiement validé. Les frais d'analyse de votre dossier ont été réglés.");
             return ResponseEntity.ok(reponse);
         }).orElse(ResponseEntity.notFound().build());

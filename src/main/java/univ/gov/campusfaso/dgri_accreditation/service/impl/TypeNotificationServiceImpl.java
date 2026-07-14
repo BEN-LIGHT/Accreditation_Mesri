@@ -19,7 +19,9 @@ import java.util.List;
 @Service
 @RequiredArgsConstructor
 public class TypeNotificationServiceImpl implements TypeNotificationService {
-	
+
+	private static final String ENTITE_TYPE_NOTIFICATION = "type notification";
+
 	private final TypeNotificationRepository typeNotificationRepository;
 	private final Mapper mapper;
 	
@@ -34,7 +36,7 @@ public class TypeNotificationServiceImpl implements TypeNotificationService {
 	@Override
 	public TypeNotificationDTO findById(Long id) {
 		TypeNotification typeNotification = typeNotificationRepository.findById(id)
-													.orElseThrow(() -> new ResourceNotFoundException(ErrorMessages.getResourceNotFoundMessage("type notification", id)));
+													.orElseThrow(() -> new ResourceNotFoundException(ErrorMessages.getResourceNotFoundMessage(ENTITE_TYPE_NOTIFICATION, id)));
 		return mapToDTO(typeNotification);
 	}
 	
@@ -53,7 +55,7 @@ public class TypeNotificationServiceImpl implements TypeNotificationService {
 	@Override
 	public TypeNotificationDTO update(Long id, TypeNotificationDTO updateTypeNotificationDTO) {
 		if (!typeNotificationRepository.existsById(id) || !updateTypeNotificationDTO.getIdTypeNotification().equals(id)) {
-			throw new ResourceNotFoundException(ErrorMessages.getResourceNotFoundMessage("type notification", id));
+			throw new ResourceNotFoundException(ErrorMessages.getResourceNotFoundMessage(ENTITE_TYPE_NOTIFICATION, id));
 		}
 		TypeNotification typeNotification = mapper.map(updateTypeNotificationDTO, TypeNotification.class);
 		return mapToDTO(typeNotification);
@@ -62,7 +64,7 @@ public class TypeNotificationServiceImpl implements TypeNotificationService {
 	@Override
 	public void delete(Long id) {
 		TypeNotification typeNotification = typeNotificationRepository.findById(id)
-													.orElseThrow(() -> new ResourceNotFoundException(ErrorMessages.getResourceNotFoundMessage("type notification", id)));
+													.orElseThrow(() -> new ResourceNotFoundException(ErrorMessages.getResourceNotFoundMessage(ENTITE_TYPE_NOTIFICATION, id)));
 		typeNotification.setStatut(new Statut(EStatut.INACTIF));
 		typeNotification.setLastModifiedDate(Instant.now());
 		typeNotificationRepository.save(typeNotification);

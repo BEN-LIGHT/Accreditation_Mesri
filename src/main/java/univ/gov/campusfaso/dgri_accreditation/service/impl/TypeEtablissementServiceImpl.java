@@ -19,7 +19,9 @@ import java.util.List;
 @Service
 @RequiredArgsConstructor
 public class TypeEtablissementServiceImpl implements TypeEtablissementService {
-	
+
+	private static final String ENTITE_TYPE_ETABLISSEMENT = "type etablissement";
+
 	private final TypeEtablissementRepository typeEtablissementRepository;
 	private final Mapper mapper;
 	
@@ -34,7 +36,7 @@ public class TypeEtablissementServiceImpl implements TypeEtablissementService {
 	@Override
 	public TypeEtablissementDTO findById(Long id) {
 		TypeEtablissement ty = typeEtablissementRepository.findById(id)
-									   .orElseThrow(() -> new ResourceNotFoundException(ErrorMessages.getResourceNotFoundMessage("type etablissement", id)));
+									   .orElseThrow(() -> new ResourceNotFoundException(ErrorMessages.getResourceNotFoundMessage(ENTITE_TYPE_ETABLISSEMENT, id)));
 		return mapToDTO(ty);
 	}
 	
@@ -53,7 +55,7 @@ public class TypeEtablissementServiceImpl implements TypeEtablissementService {
 	@Override
 	public TypeEtablissementDTO update(Long id, TypeEtablissementDTO typeEtablissementDTO) {
 		if (!typeEtablissementRepository.existsById(id) || !typeEtablissementDTO.getIdTypeEtablissement().equals(id)) {
-			throw new ResourceNotFoundException(ErrorMessages.getResourceNotFoundMessage("type etablissement", id));
+			throw new ResourceNotFoundException(ErrorMessages.getResourceNotFoundMessage(ENTITE_TYPE_ETABLISSEMENT, id));
 		}
 		TypeEtablissement typeEtablissement = mapper.map(typeEtablissementDTO, TypeEtablissement.class);
 		typeEtablissement = typeEtablissementRepository.save(typeEtablissement);
@@ -64,7 +66,7 @@ public class TypeEtablissementServiceImpl implements TypeEtablissementService {
 	@Override
 	public void delete(Long id) {
 		TypeEtablissement typeEtablissement = typeEtablissementRepository.findById(id)
-													  .orElseThrow(() -> new ResourceNotFoundException(ErrorMessages.getResourceNotFoundMessage("type etablissement", id)));
+													  .orElseThrow(() -> new ResourceNotFoundException(ErrorMessages.getResourceNotFoundMessage(ENTITE_TYPE_ETABLISSEMENT, id)));
 		typeEtablissement.setStatut(new Statut(EStatut.INACTIF));
 		typeEtablissement.setLastModifiedDate(Instant.now());
 		typeEtablissementRepository.save(typeEtablissement);

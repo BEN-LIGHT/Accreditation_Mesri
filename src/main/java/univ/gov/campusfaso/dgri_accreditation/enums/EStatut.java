@@ -11,6 +11,10 @@ package univ.gov.campusfaso.dgri_accreditation.enums;
  */
 
 public final class EStatut {
+
+    private EStatut() {
+    }
+
     public static final int ACTIF = 1;
     public static final int INACTIF = 2;
 }

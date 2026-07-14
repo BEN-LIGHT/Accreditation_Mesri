@@ -1,6 +1,10 @@
 package univ.gov.campusfaso.dgri_accreditation.config;
 
-public class EndpointConfig {
+public final class EndpointConfig {
+
+    private EndpointConfig() {
+    }
+
 	public static final String URI_PREFIX = "/dgri-accreditations";
 	public static final String ANNEE = "/annees";
 	public static final String DEMANDE_ACCREDITATION = "/demande-accreditations";

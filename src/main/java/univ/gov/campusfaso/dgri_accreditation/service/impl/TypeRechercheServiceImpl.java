@@ -19,7 +19,9 @@ import java.util.List;
 @Service
 @RequiredArgsConstructor
 public class TypeRechercheServiceImpl implements TypeRechercheService {
-	
+
+	private static final String ENTITE_TYPE_RECHERCHE = "type recherche";
+
 	private final TypeRechercheRepository typeRechercheRepository;
 	private final Mapper mapper;
 	
@@ -34,7 +36,7 @@ public class TypeRechercheServiceImpl implements TypeRechercheService {
 	@Override
 	public TypeRechercheDTO findById(Long id) {
 		TypeRecherche ty = typeRechercheRepository.findById(id)
-								   .orElseThrow(() -> new ResourceNotFoundException(ErrorMessages.getResourceNotFoundMessage("type recherche", id)));
+								   .orElseThrow(() -> new ResourceNotFoundException(ErrorMessages.getResourceNotFoundMessage(ENTITE_TYPE_RECHERCHE, id)));
 		return mapToDTO(ty);
 	}
 	
@@ -53,7 +55,7 @@ public class TypeRechercheServiceImpl implements TypeRechercheService {
 	@Override
 	public TypeRechercheDTO update(Long id, TypeRechercheDTO typeRechercheDTO) {
 		if (!typeRechercheRepository.existsById(id) || !typeRechercheDTO.getIdTypeRecherche().equals(id)) {
-			throw new ResourceNotFoundException(ErrorMessages.getResourceNotFoundMessage("type recherche", id));
+			throw new ResourceNotFoundException(ErrorMessages.getResourceNotFoundMessage(ENTITE_TYPE_RECHERCHE, id));
 		}
 		TypeRecherche typeRecherche = mapper.map(typeRechercheDTO, TypeRecherche.class);
 		typeRecherche = typeRechercheRepository.save(typeRecherche);
@@ -63,7 +65,7 @@ public class TypeRechercheServiceImpl implements TypeRechercheService {
 	@Override
 	public void delete(Long id) {
 		TypeRecherche typeRecherche = typeRechercheRepository.findById(id)
-											  .orElseThrow(() -> new ResourceNotFoundException(ErrorMessages.getResourceNotFoundMessage("type recherche", id)));
+											  .orElseThrow(() -> new ResourceNotFoundException(ErrorMessages.getResourceNotFoundMessage(ENTITE_TYPE_RECHERCHE, id)));
 		typeRecherche.setStatut(new Statut(EStatut.INACTIF));
 		typeRecherche.setLastModifiedDate(Instant.now());
 		typeRechercheRepository.save(typeRecherche);

@@ -39,6 +39,11 @@ import java.util.Map;
 @PreAuthorize("hasRole('ADMIN')")
 public class CommissaireExpertController {
 
+    private static final String KEY_SUCCESS = "success";
+    private static final String KEY_COUNT = "count";
+    private static final String KEY_SPECIALITE = "specialite";
+    private static final String KEY_MESSAGE = "message";
+
     private final CommissaireExpertService commissaireExpertService;
     private final AffectationDossierService affectationDossierService;
     private final DemandeWorkflowService workflowService;
@@ -49,12 +54,12 @@ public class CommissaireExpertController {
      * @return Liste de tous les commissaires
      */
     @GetMapping
-    public ResponseEntity<?> getAllCommissaires() {
+    public ResponseEntity<Map<String, Object>> getAllCommissaires() {
         List<CommissaireExpertDTO> commissaires = commissaireExpertService.findAll();
         Map<String, Object> response = new LinkedHashMap<>();
-        response.put("success", true);
+        response.put(KEY_SUCCESS, true);
         response.put("data", commissaires);
-        response.put("count", commissaires.size());
+        response.put(KEY_COUNT, commissaires.size());
         return ResponseEntity.ok(response);
     }
 
@@ -64,12 +69,12 @@ public class CommissaireExpertController {
      * @return Liste des commissaires avec statut actif = true
      */
     @GetMapping("/actifs")
-    public ResponseEntity<?> getAllCommissairesActifs() {
+    public ResponseEntity<Map<String, Object>> getAllCommissairesActifs() {
         List<CommissaireExpertDTO> commissaires = commissaireExpertService.findAllActifs();
         Map<String, Object> response = new LinkedHashMap<>();
-        response.put("success", true);
+        response.put(KEY_SUCCESS, true);
         response.put("data", commissaires);
-        response.put("count", commissaires.size());
+        response.put(KEY_COUNT, commissaires.size());
         return ResponseEntity.ok(response);
     }
 
@@ -80,13 +85,13 @@ public class CommissaireExpertController {
      * @return Liste des commissaires avec cette spécialité
      */
     @GetMapping("/specialite/{specialite}")
-    public ResponseEntity<?> getCommissairesBySpecialite(@PathVariable String specialite) {
+    public ResponseEntity<Map<String, Object>> getCommissairesBySpecialite(@PathVariable String specialite) {
         List<CommissaireExpertDTO> commissaires = commissaireExpertService.findBySpecialite(specialite);
         Map<String, Object> response = new LinkedHashMap<>();
-        response.put("success", true);
-        response.put("specialite", specialite);
+        response.put(KEY_SUCCESS, true);
+        response.put(KEY_SPECIALITE, specialite);
         response.put("data", commissaires);
-        response.put("count", commissaires.size());
+        response.put(KEY_COUNT, commissaires.size());
         return ResponseEntity.ok(response);
     }
 
@@ -98,13 +103,13 @@ public class CommissaireExpertController {
      * @return Liste des commissaires actifs de ce domaine
      */
     @GetMapping("/specialite/{specialite}/actifs")
-    public ResponseEntity<?> getCommissairesActifsBySpecialite(@PathVariable String specialite) {
+    public ResponseEntity<Map<String, Object>> getCommissairesActifsBySpecialite(@PathVariable String specialite) {
         List<CommissaireExpertDTO> commissaires = commissaireExpertService.findBySpecialiteAndActif(specialite);
         Map<String, Object> response = new LinkedHashMap<>();
-        response.put("success", true);
-        response.put("specialite", specialite);
+        response.put(KEY_SUCCESS, true);
+        response.put(KEY_SPECIALITE, specialite);
         response.put("data", commissaires);
-        response.put("count", commissaires.size());
+        response.put(KEY_COUNT, commissaires.size());
         return ResponseEntity.ok(response);
     }
 
@@ -115,10 +120,10 @@ public class CommissaireExpertController {
      * @return Le commissaire correspondant
      */
     @GetMapping("/{id}")
-    public ResponseEntity<?> getCommissaireById(@PathVariable Long id) {
+    public ResponseEntity<Map<String, Object>> getCommissaireById(@PathVariable Long id) {
         CommissaireExpertDTO commissaire = commissaireExpertService.findById(id);
         Map<String, Object> response = new LinkedHashMap<>();
-        response.put("success", commissaire != null);
+        response.put(KEY_SUCCESS, commissaire != null);
         response.put("data", commissaire);
         return ResponseEntity.ok(response);
     }
@@ -130,11 +135,11 @@ public class CommissaireExpertController {
      * @return Le commissaire créé avec son ID généré
      */
     @PostMapping
-    public ResponseEntity<?> createCommissaire(@Valid @RequestBody CommissaireExpertDTO commissaireExpertDTO) {
+    public ResponseEntity<Map<String, Object>> createCommissaire(@Valid @RequestBody CommissaireExpertDTO commissaireExpertDTO) {
         CommissaireExpertDTO created = commissaireExpertService.create(commissaireExpertDTO);
         Map<String, Object> response = new LinkedHashMap<>();
-        response.put("success", true);
-        response.put("message", "Commissaire créé avec succès");
+        response.put(KEY_SUCCESS, true);
+        response.put(KEY_MESSAGE, "Commissaire créé avec succès");
         response.put("data", created);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
@@ -147,12 +152,12 @@ public class CommissaireExpertController {
      * @return Le commissaire mis à jour
      */
     @PutMapping("/{id}")
-    public ResponseEntity<?> updateCommissaire(@PathVariable Long id,
+    public ResponseEntity<Map<String, Object>> updateCommissaire(@PathVariable Long id,
                                                @Valid @RequestBody CommissaireExpertDTO commissaireExpertDTO) {
         CommissaireExpertDTO updated = commissaireExpertService.update(id, commissaireExpertDTO);
         Map<String, Object> response = new LinkedHashMap<>();
-        response.put("success", true);
-        response.put("message", "Commissaire mis à jour avec succès");
+        response.put(KEY_SUCCESS, true);
+        response.put(KEY_MESSAGE, "Commissaire mis à jour avec succès");
         response.put("data", updated);
         return ResponseEntity.ok(response);
     }
@@ -165,11 +170,11 @@ public class CommissaireExpertController {
      * @return Le commissaire activé
      */
     @PatchMapping("/{id}/activate")
-    public ResponseEntity<?> activateCommissaire(@PathVariable Long id) {
+    public ResponseEntity<Map<String, Object>> activateCommissaire(@PathVariable Long id) {
         CommissaireExpertDTO activated = commissaireExpertService.activate(id);
         Map<String, Object> response = new LinkedHashMap<>();
-        response.put("success", true);
-        response.put("message", "Commissaire activé avec succès");
+        response.put(KEY_SUCCESS, true);
+        response.put(KEY_MESSAGE, "Commissaire activé avec succès");
         response.put("data", activated);
         return ResponseEntity.ok(response);
     }
@@ -182,11 +187,11 @@ public class CommissaireExpertController {
      * @return Le commissaire désactivé
      */
     @PatchMapping("/{id}/deactivate")
-    public ResponseEntity<?> deactivateCommissaire(@PathVariable Long id) {
+    public ResponseEntity<Map<String, Object>> deactivateCommissaire(@PathVariable Long id) {
         CommissaireExpertDTO deactivated = commissaireExpertService.deactivate(id);
         Map<String, Object> response = new LinkedHashMap<>();
-        response.put("success", true);
-        response.put("message", "Commissaire désactivé avec succès");
+        response.put(KEY_SUCCESS, true);
+        response.put(KEY_MESSAGE, "Commissaire désactivé avec succès");
         response.put("data", deactivated);
         return ResponseEntity.ok(response);
     }
@@ -198,11 +203,11 @@ public class CommissaireExpertController {
      * @return Message de confirmation
      */
     @DeleteMapping("/{id}")
-    public ResponseEntity<?> deleteCommissaire(@PathVariable Long id) {
+    public ResponseEntity<Map<String, Object>> deleteCommissaire(@PathVariable Long id) {
         commissaireExpertService.delete(id);
         Map<String, Object> response = new LinkedHashMap<>();
-        response.put("success", true);
-        response.put("message", "Commissaire supprimé avec succès");
+        response.put(KEY_SUCCESS, true);
+        response.put(KEY_MESSAGE, "Commissaire supprimé avec succès");
         return ResponseEntity.ok(response);
     }
 
@@ -214,10 +219,10 @@ public class CommissaireExpertController {
      * @return true si actif, false sinon
      */
     @GetMapping("/{id}/is-active")
-    public ResponseEntity<?> isCommissaireActive(@PathVariable Long id) {
+    public ResponseEntity<Map<String, Object>> isCommissaireActive(@PathVariable Long id) {
         boolean isActive = commissaireExpertService.isActive(id);
         Map<String, Object> response = new LinkedHashMap<>();
-        response.put("success", true);
+        response.put(KEY_SUCCESS, true);
         response.put("id", id);
         response.put("isActive", isActive);
         return ResponseEntity.ok(response);
@@ -230,10 +235,10 @@ public class CommissaireExpertController {
      * @return Nombre de commissaires pour ce domaine
      */
     @GetMapping("/specialite/{specialite}/count")
-    public ResponseEntity<?> countBySpecialite(@PathVariable String specialite) {
+    public ResponseEntity<Map<String, Object>> countBySpecialite(@PathVariable String specialite) {
         long count = commissaireExpertService.countBySpecialite(specialite);
         Map<String, Object> response = new LinkedHashMap<>();
-        response.put("success", true);
+        response.put(KEY_SUCCESS, true);
         response.put("specialite", specialite);
         response.put("count", count);
         return ResponseEntity.ok(response);
@@ -246,11 +251,11 @@ public class CommissaireExpertController {
      */
     @PostMapping("/{idCommissaire}/affectations")
     @PreAuthorize("hasAnyRole('ADMIN', 'AGENT_INSTRUCTEUR')")
-    public ResponseEntity<?> affecter(@PathVariable Long idCommissaire, @RequestParam Long idDemande) {
+    public ResponseEntity<Map<String, Object>> affecter(@PathVariable Long idCommissaire, @RequestParam Long idDemande) {
         AffectationDossierDTO affectation = affectationDossierService.affecter(idCommissaire, idDemande);
         Map<String, Object> response = new LinkedHashMap<>();
-        response.put("success", true);
-        response.put("message", "Dossier affecté au commissaire avec succès");
+        response.put(KEY_SUCCESS, true);
+        response.put(KEY_MESSAGE, "Dossier affecté au commissaire avec succès");
         response.put("data", affectation);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
@@ -258,32 +263,32 @@ public class CommissaireExpertController {
     /** Dossiers affectés à un commissaire donné (vue ADMIN / agent). */
     @GetMapping("/{idCommissaire}/affectations")
     @PreAuthorize("hasAnyRole('ADMIN', 'AGENT_INSTRUCTEUR')")
-    public ResponseEntity<?> affectationsDuCommissaire(@PathVariable Long idCommissaire) {
+    public ResponseEntity<Map<String, Object>> affectationsDuCommissaire(@PathVariable Long idCommissaire) {
         List<AffectationDossierDTO> affectations = affectationDossierService.findByCommissaire(idCommissaire);
         Map<String, Object> response = new LinkedHashMap<>();
-        response.put("success", true);
+        response.put(KEY_SUCCESS, true);
         response.put("data", affectations);
-        response.put("count", affectations.size());
+        response.put(KEY_COUNT, affectations.size());
         return ResponseEntity.ok(response);
     }
 
     /** Dossiers affectés au commissaire actuellement connecté. */
     @GetMapping("/moi/affectations")
     @PreAuthorize("hasRole('COMMISSAIRE_EXPERT')")
-    public ResponseEntity<?> mesAffectations(@AuthenticationPrincipal Jwt jwt) {
+    public ResponseEntity<Map<String, Object>> mesAffectations(@AuthenticationPrincipal Jwt jwt) {
         String email = jwt != null ? jwt.getClaimAsString("email") : null;
         List<AffectationDossierDTO> affectations = affectationDossierService.findMesAffectations(email);
         Map<String, Object> response = new LinkedHashMap<>();
-        response.put("success", true);
+        response.put(KEY_SUCCESS, true);
         response.put("data", affectations);
-        response.put("count", affectations.size());
+        response.put(KEY_COUNT, affectations.size());
         return ResponseEntity.ok(response);
     }
 
     /** Le commissaire soumet son analyse approfondie (avis + commentaire) sur un dossier affecté. */
     @PostMapping("/affectations/{idAffectation}/evaluer")
     @PreAuthorize("hasRole('COMMISSAIRE_EXPERT')")
-    public ResponseEntity<?> evaluer(@PathVariable Long idAffectation,
+    public ResponseEntity<Map<String, Object>> evaluer(@PathVariable Long idAffectation,
                                       @RequestBody EvaluerAffectationRequest requete) {
         EAvis avis = requete != null ? requete.getAvis() : null;
         String commentaire = requete != null ? requete.getCommentaire() : null;
@@ -294,8 +299,8 @@ public class CommissaireExpertController {
         DemandeAccreditation demande = workflowService.validerParCommissaire(
                 affectation.getDemande().getIdDemande(), avis, commentaire);
         Map<String, Object> response = new LinkedHashMap<>();
-        response.put("success", true);
-        response.put("message", "Analyse soumise avec succès");
+        response.put(KEY_SUCCESS, true);
+        response.put(KEY_MESSAGE, "Analyse soumise avec succès");
         response.put("data", affectation);
         // Champs de décision exposés ici (comme pour l'agent sur /finaliser)
         // pour permettre au frontend d'afficher le numéro d'arrêté et son

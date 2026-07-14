@@ -12,7 +12,6 @@ import univ.gov.campusfaso.dgri_accreditation.service.CommissaireExpertService;
 
 import java.time.LocalDate;
 import java.util.List;
-import java.util.stream.Collectors;
 
 /**
  * Implémentation du service CommissaireExpertService.
@@ -23,6 +22,8 @@ import java.util.stream.Collectors;
 @Transactional
 public class CommissaireExpertServiceImpl implements CommissaireExpertService {
 
+    private static final String MSG_COMMISSAIRE_INTROUVABLE = "Commissaire non trouvé avec l'ID: ";
+
     private final CommissaireExpertRepository commissaireExpertRepository;
     private final Mapper mapper;
 
@@ -32,7 +33,7 @@ public class CommissaireExpertServiceImpl implements CommissaireExpertService {
         return commissaireExpertRepository.findAll()
                 .stream()
                 .map(commissaire -> mapper.map(commissaire, CommissaireExpertDTO.class))
-                .collect(Collectors.toList());
+                .toList();
     }
 
     @Override
@@ -49,7 +50,7 @@ public class CommissaireExpertServiceImpl implements CommissaireExpertService {
         return commissaireExpertRepository.findByActif(true)
                 .stream()
                 .map(commissaire -> mapper.map(commissaire, CommissaireExpertDTO.class))
-                .collect(Collectors.toList());
+                .toList();
     }
 
     @Override
@@ -58,7 +59,7 @@ public class CommissaireExpertServiceImpl implements CommissaireExpertService {
         return commissaireExpertRepository.findBySpecialite(specialite)
                 .stream()
                 .map(commissaire -> mapper.map(commissaire, CommissaireExpertDTO.class))
-                .collect(Collectors.toList());
+                .toList();
     }
 
     @Override
@@ -67,7 +68,7 @@ public class CommissaireExpertServiceImpl implements CommissaireExpertService {
         return commissaireExpertRepository.findBySpecialiteAndActif(specialite, true)
                 .stream()
                 .map(commissaire -> mapper.map(commissaire, CommissaireExpertDTO.class))
-                .collect(Collectors.toList());
+                .toList();
     }
 
     @Override
@@ -85,7 +86,7 @@ public class CommissaireExpertServiceImpl implements CommissaireExpertService {
     @Override
     public CommissaireExpertDTO update(Long id, CommissaireExpertDTO commissaireExpertDTO) {
         CommissaireExpert commissaire = commissaireExpertRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Commissaire non trouvé avec l'ID: " + id));
+                .orElseThrow(() -> new ResourceNotFoundException(MSG_COMMISSAIRE_INTROUVABLE + id));
 
         commissaire.setSpecialite(commissaireExpertDTO.getSpecialite());
         commissaire.setDiplomes(commissaireExpertDTO.getDiplomes());
@@ -102,7 +103,7 @@ public class CommissaireExpertServiceImpl implements CommissaireExpertService {
     @Override
     public CommissaireExpertDTO activate(Long id) {
         CommissaireExpert commissaire = commissaireExpertRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Commissaire non trouvé avec l'ID: " + id));
+                .orElseThrow(() -> new ResourceNotFoundException(MSG_COMMISSAIRE_INTROUVABLE + id));
         commissaire.setActif(true);
         commissaire.setLastModifiedDate(LocalDate.now());
         CommissaireExpert updated = commissaireExpertRepository.save(commissaire);
@@ -112,7 +113,7 @@ public class CommissaireExpertServiceImpl implements CommissaireExpertService {
     @Override
     public CommissaireExpertDTO deactivate(Long id) {
         CommissaireExpert commissaire = commissaireExpertRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Commissaire non trouvé avec l'ID: " + id));
+                .orElseThrow(() -> new ResourceNotFoundException(MSG_COMMISSAIRE_INTROUVABLE + id));
         commissaire.setActif(false);
         commissaire.setLastModifiedDate(LocalDate.now());
         CommissaireExpert updated = commissaireExpertRepository.save(commissaire);
@@ -122,7 +123,7 @@ public class CommissaireExpertServiceImpl implements CommissaireExpertService {
     @Override
     public void delete(Long id) {
         CommissaireExpert commissaire = commissaireExpertRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Commissaire non trouvé avec l'ID: " + id));
+                .orElseThrow(() -> new ResourceNotFoundException(MSG_COMMISSAIRE_INTROUVABLE + id));
         commissaireExpertRepository.delete(commissaire);
     }
 

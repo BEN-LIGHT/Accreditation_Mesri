@@ -26,6 +26,9 @@ import java.util.Map;
 @RequestMapping(EndpointConfig.URI_PREFIX + EndpointConfig.ARRETES)
 public class ArreteController {
 
+    private static final String CLE_DATE_SIGNATURE = "dateSignature";
+    private static final String CLE_DATE_EXPIRATION = "dateExpiration";
+
     private final ArreteRepository arreteRepository;
     private final ArreteService arreteService;
 
@@ -62,8 +65,8 @@ public class ArreteController {
             Arrete arrete = arreteService.renouvelerAccreditation(numero);
             Map<String, Object> reponse = new LinkedHashMap<>();
             reponse.put("nouveauNumero", arrete.getNumeroArrete());
-            reponse.put("dateSignature", arrete.getDateSignature());
-            reponse.put("dateExpiration", arrete.getDateExpiration());
+            reponse.put(CLE_DATE_SIGNATURE, arrete.getDateSignature());
+            reponse.put(CLE_DATE_EXPIRATION, arrete.getDateExpiration());
             reponse.put("idDemande",
                     arrete.getDemandeAccreditation().getIdDemandeAccreditation());
             return ResponseEntity.ok(reponse);
@@ -79,8 +82,8 @@ public class ArreteController {
                 .map(a -> {
                     Map<String, Object> r = new LinkedHashMap<>();
                     r.put("numero", a.getNumeroArrete());
-                    r.put("dateSignature", a.getDateSignature());
-                    r.put("dateExpiration", a.getDateExpiration());
+                    r.put(CLE_DATE_SIGNATURE, a.getDateSignature());
+                    r.put(CLE_DATE_EXPIRATION, a.getDateExpiration());
                     r.put("etablissement",
                             a.getDemandeAccreditation().getEtablissement().getNomEtablissement());
                     r.put("promoteur",
@@ -111,8 +114,8 @@ public class ArreteController {
     private Map<String, Object> resumePublic(Arrete a) {
         Map<String, Object> resume = new HashMap<>();
         resume.put("numero", a.getNumeroArrete());
-        resume.put("dateSignature", a.getDateSignature());
-        resume.put("dateExpiration", a.getDateExpiration());
+        resume.put(CLE_DATE_SIGNATURE, a.getDateSignature());
+        resume.put(CLE_DATE_EXPIRATION, a.getDateExpiration());
         resume.put("etablissement",
                 a.getDemandeAccreditation().getEtablissement().getNomEtablissement());
         return resume;

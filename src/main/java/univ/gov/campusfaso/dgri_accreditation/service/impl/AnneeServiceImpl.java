@@ -21,7 +21,9 @@ import java.util.List;
 @RequiredArgsConstructor
 @Slf4j
 public class AnneeServiceImpl implements AnneeService {
-	
+
+	private static final String ENTITE_ANNEE = "Année ";
+
 	private final AnneeRepository anneeRepository;
 	private final Mapper mapper;
 	
@@ -36,7 +38,7 @@ public class AnneeServiceImpl implements AnneeService {
 	@Override
 	public AnneeDTO findById(Long id) {
 		Annee annee = anneeRepository.findById(id)
-							  .orElseThrow(() -> new ResourceNotFoundException(ErrorMessages.getResourceNotFoundMessage("Année ", id)));
+							  .orElseThrow(() -> new ResourceNotFoundException(ErrorMessages.getResourceNotFoundMessage(ENTITE_ANNEE, id)));
 		return mapToDTO(annee);
 	}
 	
@@ -55,7 +57,7 @@ public class AnneeServiceImpl implements AnneeService {
 	@Override
 	public AnneeDTO update(Long id, AnneeDTO updateAnneeDTO) {
 		if (!anneeRepository.existsById(id) || !updateAnneeDTO.getIdAnnee().equals(id)) {
-			throw new ResourceNotFoundException(ErrorMessages.getResourceNotFoundMessage("Année ", id));
+			throw new ResourceNotFoundException(ErrorMessages.getResourceNotFoundMessage(ENTITE_ANNEE, id));
 		}
 		Annee annee = mapper.map(updateAnneeDTO, Annee.class);
 		annee = anneeRepository.save(annee);
@@ -65,7 +67,7 @@ public class AnneeServiceImpl implements AnneeService {
 	@Override
 	public void delete(Long id) {
 		Annee annee = anneeRepository.findById(id)
-							  .orElseThrow(() -> new ResourceNotFoundException(ErrorMessages.getResourceNotFoundMessage("Année ", id)));
+							  .orElseThrow(() -> new ResourceNotFoundException(ErrorMessages.getResourceNotFoundMessage(ENTITE_ANNEE, id)));
 		annee.setStatut(new Statut(EStatut.INACTIF));
 		annee.setLastModifiedDate(Instant.now());
 		anneeRepository.save(annee);

@@ -19,7 +19,9 @@ import java.util.List;
 @Service
 @RequiredArgsConstructor
 public class TypeDocumentServiceImpl implements TypeDocumentService {
-	
+
+	private static final String ENTITE_TYPE_DOCUMENT = "type document";
+
 	private final TypeDocumentRepository typeDocumentRepository;
 	private final Mapper mapper;
 	
@@ -34,7 +36,7 @@ public class TypeDocumentServiceImpl implements TypeDocumentService {
 	@Override
 	public TypeDocumentDTO findById(Long id) {
 		TypeDocument ty = typeDocumentRepository.findById(id)
-								  .orElseThrow(() -> new ResourceNotFoundException(ErrorMessages.getResourceNotFoundMessage("type document", id)));
+								  .orElseThrow(() -> new ResourceNotFoundException(ErrorMessages.getResourceNotFoundMessage(ENTITE_TYPE_DOCUMENT, id)));
 		return mapToDTO(ty);
 	}
 	
@@ -54,7 +56,7 @@ public class TypeDocumentServiceImpl implements TypeDocumentService {
 	@Override
 	public TypeDocumentDTO update(Long id, TypeDocumentDTO updateTypeDocumentDTO) {
 		if (!typeDocumentRepository.existsById(id) || !updateTypeDocumentDTO.getIdTypeDocument().equals(id)) {
-			throw new ResourceNotFoundException(ErrorMessages.getResourceNotFoundMessage("type document", id));
+			throw new ResourceNotFoundException(ErrorMessages.getResourceNotFoundMessage(ENTITE_TYPE_DOCUMENT, id));
 		}
 		TypeDocument typeDocument = mapper.map(updateTypeDocumentDTO, TypeDocument.class);
 		typeDocument = typeDocumentRepository.save(typeDocument);
@@ -73,7 +75,7 @@ public class TypeDocumentServiceImpl implements TypeDocumentService {
 	@Override
 	public void delete(Long id) {
 		TypeDocument typeDocument = typeDocumentRepository.findById(id)
-											.orElseThrow(() -> new ResourceNotFoundException(ErrorMessages.getResourceNotFoundMessage("type document", id)));
+											.orElseThrow(() -> new ResourceNotFoundException(ErrorMessages.getResourceNotFoundMessage(ENTITE_TYPE_DOCUMENT, id)));
 		typeDocument.setStatut(new Statut(EStatut.INACTIF));
 		typeDocument.setLastModifiedDate(Instant.now());
 		typeDocumentRepository.save(typeDocument);

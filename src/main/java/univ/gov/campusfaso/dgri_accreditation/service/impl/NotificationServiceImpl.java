@@ -21,7 +21,9 @@ import java.util.List;
 @Service
 @RequiredArgsConstructor
 public class NotificationServiceImpl implements NotificationService {
-	
+
+	private static final String ENTITE_NOTIFICATION = "Notification ";
+
 	private final NotificationRepository notificationRepository;
 	private final DemandeAccreditationRepository demandeAccreditationRepository;
 	private final DateFormatter dateFormatter;
@@ -38,7 +40,7 @@ public class NotificationServiceImpl implements NotificationService {
 	@Override
 	public NotificationDTO findById(Long id) {
 		Notification notification = notificationRepository.findById(id)
-											.orElseThrow(() -> new ResourceNotFoundException(ErrorMessages.getResourceNotFoundMessage("Notification ", id)));
+											.orElseThrow(() -> new ResourceNotFoundException(ErrorMessages.getResourceNotFoundMessage(ENTITE_NOTIFICATION, id)));
 		return mapToDTO(notification);
 	}
 	
@@ -61,7 +63,7 @@ public class NotificationServiceImpl implements NotificationService {
 	@Override
 	public NotificationDTO update(Long id, NotificationDTO updateNotificationDTO) {
 		if (!notificationRepository.existsById(id) || !updateNotificationDTO.getIdNotification().equals(id)) {
-			throw new ResourceNotFoundException(ErrorMessages.getResourceNotFoundMessage("Notification ", id));
+			throw new ResourceNotFoundException(ErrorMessages.getResourceNotFoundMessage(ENTITE_NOTIFICATION, id));
 		}
 		Notification notification = mapper.map(updateNotificationDTO, Notification.class);
 		return mapToDTO(notificationRepository.save(notification));
@@ -71,7 +73,7 @@ public class NotificationServiceImpl implements NotificationService {
 	@Override
 	public void delete(Long id) {
 		Notification notification = notificationRepository.findById(id)
-											.orElseThrow(() -> new ResourceNotFoundException(ErrorMessages.getResourceNotFoundMessage("Notification ", id)));
+											.orElseThrow(() -> new ResourceNotFoundException(ErrorMessages.getResourceNotFoundMessage(ENTITE_NOTIFICATION, id)));
 		notification.setStatut(new Statut(EStatut.INACTIF));
 		notification.setLastModifiedDate(Instant.now());
 		notificationRepository.save(notification);
