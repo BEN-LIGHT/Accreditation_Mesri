@@ -11,22 +11,21 @@ de toucher aux fichiers listés ci-dessous.
 > bruts) ont été traités séparément dans l'historique de conversation, mais aucune trace de leur
 > contenu ni de leur statut n'existe dans ce fichier.
 >
-> **⚠️ Alerte fiabilité des rapports collés (2026-07-14)** : un rapport de ~114 anomalies collé
-> directement depuis l'interface SonarQube s'est révélé **majoritairement obsolète** à la
-> vérification systématique (chaque fichier relu avant modification). Sur ~40 findings vérifiés :
-> - Catégorie **fiable à 100 %** : littéraux dupliqués (S1192, "Define a constant..."), constructeur
->   privé manquant (S1118) — tous confirmés exacts, y compris le nombre d'occurrences.
-> - Catégorie **majoritairement fantôme** : imports soi-disant inutilisés, `equals()`/`hashCode()`
->   manquants, visibilité de champ, wildcards génériques, renommage de variable locale (parfois
->   réclamé sur des **interfaces**, donc structurellement impossible), suppression de code commenté,
->   passage en injection par constructeur (y compris sur des champs `@Lazy` intentionnellement
->   field-injectés pour le pattern self-proxy). Ces findings ne correspondaient à AUCUNE ligne du
->   code réel au moment du contrôle — le rapport reflétait probablement un commit/branche antérieur
->   à une passe de nettoyage déjà effectuée (ou une capture d'écran désynchronisée).
+> **⚠️ Correction (2026-07-14, après coup)** : un rapport de ~114 anomalies collé depuis l'UI
+> SonarQube a été vérifié fichier par fichier avant application. Beaucoup de findings (imports
+> inutilisés, `equals()`/`hashCode()` manquants, visibilité de champ, wrapper `@ApiResponses`,
+> refactor `AuditLog*` vers `AuditLogFilterCriteria`) ne correspondaient à AUCUNE ligne du code lu
+> à ce moment-là — **conclusion initiale erronée : "rapport obsolète/fantôme".** Correction : ces
+> fichiers avaient déjà été corrigés, mais dans des **modifications non committées** présentes dans
+> l'arbre de travail depuis avant cette session (44 fichiers + 2 nouveaux : `AuditLogFilterCriteria.java`,
+> `backend/docs/SWAGGER_DOC.md`). Le rapport Sonar était donc globalement exact — c'est la lecture du
+> disque (qui inclut le non-committé) qui a été mal interprétée comme "le code n'a jamais eu ce
+> problème" au lieu de "le code a déjà été corrigé, juste pas encore commité". Ce travail non commité
+> compile et passe les 38 tests (inclus dans tous les `mvn clean package` de cette session) : voir
+> avec l'utilisateur avant de le committer (pas fait par cet assistant, auteur/contexte inconnu).
 >
-> **Conséquence pratique** : ne jamais appliquer un rapport Sonar collé sans relire le fichier cible
-> au préalable. Un finding qui ne correspond à aucune ligne du fichier actuel doit être traité comme
-> potentiellement obsolète, pas comme une instruction à exécuter à l'aveugle.
+> **Leçon retenue** : `git status`/`git diff` AVANT de conclure qu'un finding Sonar est obsolète —
+> une lecture de fichier seule ne dit pas si l'état vient d'un commit ou d'un non-committé en attente.
 >
 > **Blocage CI distinct (non résolu)** : le job GitLab `build-sonar` (stage propre à `main`, ajouté
 > hors de ce dépôt de travail via un `.gitlab-ci.yml` différent sur `main`) exécute
@@ -70,25 +69,32 @@ de toucher aux fichiers listés ci-dessous.
 | `Statut` référencé par une entité `Serializable` sans l'être elle-même (S1948) | `Statut.java` | Toute classe référencée en `@ManyToOne`/`@OneToOne` par `AbstractAuditingEntity` (qui implémente `Serializable`) doit elle-même `implements Serializable` — ne jamais marquer le champ `transient` à la place (perte silencieuse de données à la désérialisation) |
 | Littéral dupliqué ≥ 3 fois (S1192) | 24 fichiers (`ArreteController`, `CommissaireExpertController`, `CritereEligibiliteController`, `PaiementController`, `PaiementService`, et 19 `*ServiceImpl` — voir git log du commit de cette session) | Extraire en `private static final String` nommé `CLE_xxx` (clé de `Map`/JSON) ou `ENTITE_xxx`/`MSG_xxx` (préfixe de message d'erreur `ErrorMessages.getResourceNotFoundMessage`). **Exception** : une valeur d'attribut d'annotation (`@RequestParam(value = "...")`) n'est pas comptée par Sonar dans ce rule — ne pas la remplacer par la constante, elle reste un littéral inline |
 
-### Findings du même rapport confirmés **obsolètes** (non appliqués — ne pas réintroduire aveuglément si un futur rapport les répète sans vérification manuelle)
+### Findings du même rapport trouvés "déjà corrigés" à la lecture — deux causes distinctes
 
-Imports « inutilisés » sur `DocumentController`, `DossierSuiviController`, `SessionController`,
+**Cause A — déjà corrigés dans du non-committé** (voir l'alerte en tête de fichier). Concerne :
+imports « inutilisés » sur `DocumentController`, `DossierSuiviController`, `SessionController`,
 `TypeDocumentController`, `TypeNotificationController`, `TypeRechercheController`,
 `DossierSuiviDTO`, `EtablissementDTO`, `TypeEtablissementDTO`, `TypeRechercheDTO`, `UserDTO`,
 `Annee`, `Document`, `DossierSuivi`, `Etablissement`, `Promoteur`, `ResponsableEtablissement`,
 `User`, `CommissaireExpertRepository`, `TypeDocumentRepository`, `NumeroAccreditationService`,
-`SessionAccreditationService`, `TypeEtablissementService` ; `equals()` manquant sur `Equipe`,
-`Etablissement`, `ResponsableEtablissement` (déjà présents) ; champ non privé sur `Annee`
-(déjà privé) ; renommage `IdTypeNotification`/`IdTypeRecherche` (déjà `idTypeNotification`/
-`idTypeRecherche`) ; wildcards génériques sur `CommissaireExpertController` (aucun présent) ;
-champ `workflowService` inutilisé sur `PaiementController` (n'existe pas dans ce fichier) ;
-code commenté dans `DemandeWorkflow.java` (aucun) ; injection par constructeur sur
-`AffectationDossierServiceImpl`/`DocumentServiceImpl` (déjà en place via `@RequiredArgsConstructor`,
-seul le champ `self` `@Lazy` est field-injected, intentionnellement) ; renommage de variable locale
-sur `DemandeAccreditationService`, `DossierSuiviService`, `EtablissementService`, `PromoteurService`,
-`TypeDemandeService` (ce sont des **interfaces**, aucun corps de méthode) ; complexité cognitive
-25→15 sur `DemandeWorkflowService` (structure déjà décomposée en méthodes privées, finding non
-reproductible tel quel).
+`SessionAccreditationService`, `TypeEtablissementService` ; `equals()`/`hashCode()` manquant sur
+`Annee`, `Equipe`, `Etablissement`, `ResponsableEtablissement`, et d'autres entités ; champs
+`@OneToMany` non privés sur `Annee` ; wrapper `@ApiResponses` sur `PromoteurController` ; refactor
+`AuditLogController`/`AuditLogRepository`/`AuditLogService`/`AuditLogServiceImpl` pour regrouper 7
+paramètres dans le nouveau record `AuditLogFilterCriteria` (S107 "trop de paramètres"). **Ces
+findings sont réels et l'action attendue (visible dans le diff non committé) est correcte** — il
+reste juste à committer ce travail (décision utilisateur, pas prise dans cette session).
+
+**Cause B — réellement inapplicables**, y compris après prise en compte du non-committé :
+renommage `IdTypeNotification`/`IdTypeRecherche` (déjà `idTypeNotification`/`idTypeRecherche` même
+dans le dernier commit) ; wildcards génériques sur `CommissaireExpertController` (aucun présent,
+committé ou non) ; champ `workflowService` inutilisé sur `PaiementController` (n'existe pas) ; code
+commenté dans `DemandeWorkflow.java` (aucun) ; injection par constructeur sur
+`AffectationDossierServiceImpl`/`DocumentServiceImpl` (déjà via `@RequiredArgsConstructor`, seul le
+champ `self` `@Lazy` est field-injected intentionnellement — ne jamais "corriger" ça) ; renommage de
+variable locale sur `DemandeAccreditationService`, `DossierSuiviService`, `EtablissementService`,
+`PromoteurService`, `TypeDemandeService` (ce sont des **interfaces**, aucun corps de méthode) ;
+complexité cognitive 25→15 sur `DemandeWorkflowService` (déjà décomposée en méthodes privées).
 
 ## Conventions transverses (déjà en place, à ne pas casser)
 
@@ -114,8 +120,11 @@ reproductible tel quel).
    `sonar-project.properties`) : la seule source de vérité pour un nouveau rapport est un export
    manuel `sonar.txt` fourni explicitement — ne jamais prétendre avoir « relancé Sonar » sans un
    accès réel à un serveur SonarQube/SonarCloud.
-5. **Toujours relire le fichier cible avant d'appliquer un finding collé.** Un rapport Sonar externe
-   (copié depuis l'UI, exporté en texte) peut être désynchronisé du commit courant. Si le pattern
-   signalé n'existe pas dans le fichier actuel (import absent, méthode déjà présente, champ déjà
-   privé...), ne pas l'appliquer et le consigner comme obsolète plutôt que de forcer une modification
-   sur du code qui ne correspond pas à la description (cf. section "obsolètes" du 2026-07-14).
+5. **Toujours relire le fichier cible avant d'appliquer un finding collé, ET vérifier `git status`/
+   `git diff` sur ce fichier.** Un finding qui ne correspond à aucune ligne du fichier sur disque peut
+   avoir deux causes très différentes : (a) le rapport est réellement obsolète, ou (b) le fichier a
+   déjà été corrigé mais dans une modification **non committée** (`git diff <fichier>` le révèle tout
+   de suite). Ne conclure "finding obsolète" qu'après avoir vérifié qu'aucune modification non
+   committée ne l'explique déjà — sinon le signaler à l'utilisateur comme "déjà corrigé, à committer"
+   plutôt que de l'écarter silencieusement (cf. section 2026-07-14 : erreur commise une première fois
+   dans cette session même).
