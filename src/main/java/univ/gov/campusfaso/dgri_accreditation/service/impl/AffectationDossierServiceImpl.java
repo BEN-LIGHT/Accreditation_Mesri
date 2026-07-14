@@ -1,6 +1,5 @@
 package univ.gov.campusfaso.dgri_accreditation.service.impl;
 
-import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
@@ -27,7 +26,6 @@ import java.util.List;
 import java.util.Objects;
 
 @Service
-@RequiredArgsConstructor
 @Transactional
 public class AffectationDossierServiceImpl implements AffectationDossierService {
 
@@ -41,11 +39,27 @@ public class AffectationDossierServiceImpl implements AffectationDossierService 
     // Auto-injection paresseuse : permet d'appeler findByCommissaire() via le proxy
     // Spring (self.findByCommissaire(...)) plutôt que par auto-invocation directe
     // (this), qui contournerait le proxy AOP et perdrait son @Transactional(readOnly).
-    // @Lazy casse le cycle de création du bean (le proxy n'existe pas encore
-    // au moment de la construction de l'instance qu'il proxifie).
+    // @Lazy sur le paramètre casse le cycle de création du bean (le proxy n'existe
+    // pas encore au moment de la construction de l'instance qu'il proxifie) tout en
+    // passant par le constructeur plutôt que par field injection.
+    private final AffectationDossierService self;
+
     @Autowired
-    @Lazy
-    private AffectationDossierService self;
+    public AffectationDossierServiceImpl(AffectationDossierRepository affectationDossierRepository,
+                                          CommissaireExpertRepository commissaireExpertRepository,
+                                          DemandeAccreditationRepository demandeAccreditationRepository,
+                                          UserRepository userRepository,
+                                          AuditService auditService,
+                                          DateFormatter dateFormatter,
+                                          @Lazy AffectationDossierService self) {
+        this.affectationDossierRepository = affectationDossierRepository;
+        this.commissaireExpertRepository = commissaireExpertRepository;
+        this.demandeAccreditationRepository = demandeAccreditationRepository;
+        this.userRepository = userRepository;
+        this.auditService = auditService;
+        this.dateFormatter = dateFormatter;
+        this.self = self;
+    }
 
     @Override
     public AffectationDossierDTO affecter(Long idCommissaire, Long idDemande) {

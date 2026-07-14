@@ -56,7 +56,7 @@ de toucher aux fichiers listés ci-dessous.
 | H034 | Ternaire imbriqué | `GlobalExceptionHandler.java` | Un ternaire dans une branche d'un autre ternaire doit être extrait dans une variable intermédiaire nommée |
 | H035 | Plus d'un `break`/`continue` par boucle | `DemandeWorkflowService.java` | Si une boucle a besoin de plusieurs points de sortie anticipée, extraire le corps de boucle en méthode privée et utiliser `return` |
 | H036 | CORS `allowedOrigins("*")` non sécurisé | `SecurityConfig.java`, `application.yml` | Ne jamais mettre `*` en origine CORS : externaliser via `app.cors.allowed-origins` (property + `@Value`), liste explicite de domaines |
-| H037 | `@Transactional(rollbackFor=...)` incompatible avec l'usage réel de la méthode | `DocumentServiceImpl.java` | `rollbackFor` doit lister uniquement des exceptions **réellement levées dans le corps de la méthode annotée** ; sinon retirer l'attribut. Ne pas invoquer une méthode `@Transactional` du même bean via `this` — toujours via un champ auto-injecté `@Lazy` (pattern `self.xxx(...)`) pour que le proxy AOP s'applique |
+| H037 | `@Transactional(rollbackFor=...)` incompatible avec l'usage réel de la méthode | `DocumentServiceImpl.java` | `rollbackFor` doit lister uniquement des exceptions **réellement levées dans le corps de la méthode annotée** ; sinon retirer l'attribut. Ne pas invoquer une méthode `@Transactional` du même bean via `this` — toujours via un champ `self` (pattern `self.xxx(...)`) pour que le proxy AOP s'applique. **Mise à jour 2026-07-14 (ter)** : `self` est passé par **paramètre de constructeur annoté `@Lazy`** depuis cette date (plus par field injection, voir section dédiée plus bas) |
 | H038 | Paramètre de test `@TempDir` inutilisé | `FileManagerServiceTest.java` | Supprimer tout paramètre de test (`@TempDir`, mock, etc.) non référencé dans le corps — et son import associé |
 
 ## Session 2026-07-14 — vague sans hash (export brut Sonar, ~40 findings vérifiés un par un)
@@ -89,10 +89,8 @@ reste juste à committer ce travail (décision utilisateur, pas prise dans cette
 renommage `IdTypeNotification`/`IdTypeRecherche` (déjà `idTypeNotification`/`idTypeRecherche` même
 dans le dernier commit) ; wildcards génériques sur `CommissaireExpertController` (aucun présent,
 committé ou non) ; champ `workflowService` inutilisé sur `PaiementController` (n'existe pas) ; code
-commenté dans `DemandeWorkflow.java` (aucun) ; injection par constructeur sur
-`AffectationDossierServiceImpl`/`DocumentServiceImpl` (déjà via `@RequiredArgsConstructor`, seul le
-champ `self` `@Lazy` est field-injected intentionnellement — ne jamais "corriger" ça) ; renommage de
-variable locale sur `DemandeAccreditationService`, `DossierSuiviService`, `EtablissementService`,
+commenté dans `DemandeWorkflow.java` (aucun, reconfirmé le 2026-07-14 ter — voir section dédiée) ;
+renommage de variable locale sur `DemandeAccreditationService`, `DossierSuiviService`, `EtablissementService`,
 `PromoteurService`, `TypeDemandeService` (ce sont des **interfaces**, aucun corps de méthode) ;
 complexité cognitive 25→15 sur `DemandeWorkflowService` (déjà décomposée en méthodes privées).
 
@@ -101,7 +99,11 @@ complexité cognitive 25→15 sur `DemandeWorkflowService` (déjà décomposée 
 - **Java 21 / Spring Boot 3.3** : `switch` avec flèche, `record`, Text Blocks sont la norme sur ce
   dépôt — ne pas revenir à la syntaxe pré-Java 14/16 lors de futures modifications.
 - **Transactions** : tout appel à une méthode `@Transactional` du même bean passe par un champ
-  injecté en `@Lazy` (voir `DocumentServiceImpl.self`), jamais par `this.methode()`.
+  `self`, jamais par `this.methode()`. Depuis le 2026-07-14 (ter), `self` est injecté via un
+  **paramètre de constructeur annoté `@Lazy`** (`@Autowired public XxxServiceImpl(..., @Lazy
+  XxxService self) { ... }`), plus par field injection (voir `AffectationDossierServiceImpl`,
+  `DocumentServiceImpl`) — `@Lazy` fonctionne aussi bien sur un paramètre de constructeur que sur
+  un champ pour casser le cycle de création du bean proxy, donc plus besoin de field injection.
 - **Config externalisée** : toute valeur métier « en dur » (URI publique, taille max, origine CORS,
   etc.) doit être un champ `@ConfigurationProperties`/`@Value` avec une entrée correspondante dans
   `application.yml` (convention `${VAR_ENV:valeur-par-defaut}`), jamais une constante statique.
@@ -119,8 +121,15 @@ complexité cognitive 25→15 sur `DemandeWorkflowService` (déjà décomposée 
 | Littéral dupliqué 5× `"Demande "` | `DemandeAccreditationServiceImpl.java` | **Corrigé** | Constante `ENTITE_DEMANDE = "Demande "` ajoutée, remplace les 5 appels `ErrorMessages.getResourceNotFoundMessage("Demande ", ...)` (mêmes conventions que `ENTITE_DOCUMENT` sur `DocumentServiceImpl`, etc.) |
 | Renommer variable locale pour respecter `^[a-z][a-zA-Z0-9]*$` | `DemandeAccreditationService.java`, `DossierSuiviService.java`, `EtablissementService.java`, `PromoteurService.java`, `TypeDemandeService.java` | **Corrigé — correction d'une conclusion erronée de la session précédente** | ⚠️ Le registre indiquait précédemment "ce sont des interfaces, aucun corps de méthode" → **faux** : la règle S117 s'applique aussi aux **noms de paramètres** de méthodes d'interface (pas seulement aux variables locales dans un corps). Chaque interface avait un paramètre `create(XxxDTO XxxDTO)` nommé comme son type (PascalCase). Renommé en camelCase (`demandeAccreditationDTO`, `dossierSuiviDTO`, `etablissementDTO`, `promoteurDTO`, `typeDemandeDTO`). Les classes `*ServiceImpl` correspondantes utilisaient déjà des noms de paramètres corrects (Java n'exige pas la cohérence de nom entre interface et implémentation) |
 | Cognitive Complexity 25 → 15 max | `DemandeWorkflowService.java` — méthode `mettreAJourBrouillon` | **Corrigé** | La méthode empilait ~20 `if (champ != null)` séquentiels (promoteur + établissement) + 2 `&&`, dépassant le seuil. Extraite en deux méthodes privées `appliquerChampsPromoteur(...)` et `appliquerChampsEtablissement(...)` (même pattern que H035 : sortir le bloc conditionnel dense dans une méthode dédiée). Complexité de la méthode appelante ramenée à ~4 |
-| Field injection → constructeur | `AffectationDossierServiceImpl.java`, `DocumentServiceImpl.java` | **Confirmé inapplicable (déjà documenté)** | Toujours le pattern intentionnel `self` `@Lazy` (voir H037 et section Cause B ci-dessus) — vérifié à nouveau, aucune régression, ne pas toucher |
+| Field injection → constructeur | `AffectationDossierServiceImpl.java`, `DocumentServiceImpl.java` | **Confirmé inapplicable à l'époque (déjà documenté)** | Toujours le pattern intentionnel `self` `@Lazy` (voir H037 et section Cause B ci-dessus) — vérifié à nouveau, aucune régression, ne pas toucher. **Depuis remplacé par une vraie correction, voir section 2026-07-14 (ter) ci-dessous** |
 | Bloc de code commenté à supprimer | `DemandeWorkflow.java` | **Confirmé inapplicable (déjà documenté)** | Aucune ligne commentée dans le fichier actuel — finding fantôme, cf. Cause B |
+
+## Session 2026-07-14 (ter) — même 3 findings re-soumis par l'utilisateur, un a une vraie correction
+
+| Règle Sonar (résumé) | Fichier(s) | Statut | Détail |
+|-----------------------|------------|--------|--------|
+| Remove this field injection and use constructor injection instead | `AffectationDossierServiceImpl.java`, `DocumentServiceImpl.java` | **Corrigé cette fois** | Les deux sessions précédentes avaient classé ce finding "inapplicable" car le champ `self` doit rester `@Lazy` pour casser le cycle de création du bean proxy, et la field injection semblait être le seul moyen. **Correction** : Spring accepte `@Lazy` sur un **paramètre de constructeur**, pas seulement sur un champ. Retiré `@RequiredArgsConstructor` (Lombok) des deux classes, ajouté un constructeur explicite `@Autowired` listant tous les champs + `@Lazy XxxService self` en dernier paramètre. Comportement runtime identique (mêmes 38 tests verts, y compris `DgriAccreditationApplicationTests` qui charge tout le contexte Spring et aurait échoué en cas de cycle non résolu). **Nouvelle convention** : ne plus utiliser `@Autowired @Lazy private XxxService self;` (field injection) sur un futur bean auto-référent — toujours passer `@Lazy` en paramètre de constructeur à la place |
+| This block of commented-out lines of code should be removed | `DemandeWorkflow.java` | **Reconfirmé inapplicable** | Re-relu ligne par ligne + `git diff`/`git log` sur le fichier : aucune ligne commentée n'existe dans le fichier committé actuel (75 lignes, uniquement des commentaires explicatifs Javadoc/inline normaux). Finding fantôme persistant dans l'export Sonar de l'utilisateur — probablement un résidu d'une version antérieure scannée. Rien à corriger tant qu'aucune ligne de code réelle n'apparaît commentée |
 
 ## Procédure avant toute nouvelle correction Sonar
 

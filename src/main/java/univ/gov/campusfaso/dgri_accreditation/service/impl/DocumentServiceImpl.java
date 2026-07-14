@@ -2,7 +2,6 @@ package univ.gov.campusfaso.dgri_accreditation.service.impl;
 
 import com.github.dozermapper.core.Mapper;
 import com.github.dozermapper.core.MappingException;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
@@ -32,7 +31,6 @@ import java.time.Instant;
 import java.util.*;
 
 @Service
-@RequiredArgsConstructor
 @Slf4j
 public class DocumentServiceImpl implements DocumentService {
 
@@ -51,11 +49,33 @@ public class DocumentServiceImpl implements DocumentService {
 	// Auto-injection paresseuse : permet d'appeler create() via le proxy Spring
 	// (self.create(...)) plutôt que par auto-invocation directe (this.create(...)),
 	// qui contournerait le proxy AOP et rendrait son @Transactional inopérant.
-	// @Lazy casse le cycle de création du bean (le proxy n'existe pas encore
-	// au moment de la construction de l'instance qu'il proxifie).
+	// @Lazy sur le paramètre casse le cycle de création du bean (le proxy n'existe
+	// pas encore au moment de la construction de l'instance qu'il proxifie) tout en
+	// passant par le constructeur plutôt que par field injection.
+	private final DocumentService self;
+
 	@Autowired
-	@Lazy
-	private DocumentService self;
+	public DocumentServiceImpl(DocumentRepository documentRepository,
+								DossierSuiviRepository dossierSuiviRepository,
+								NotificationRepository notificationRepository,
+								DemandeAccreditationRepository demandeAccreditationRepository,
+								TypeDocumentRepository typeDocumentRepository,
+								DateFormatter dateFormatter,
+								FileExtension fileExtension,
+								Mapper mapper,
+								AuditService auditService,
+								@Lazy DocumentService self) {
+		this.documentRepository = documentRepository;
+		this.dossierSuiviRepository = dossierSuiviRepository;
+		this.notificationRepository = notificationRepository;
+		this.demandeAccreditationRepository = demandeAccreditationRepository;
+		this.typeDocumentRepository = typeDocumentRepository;
+		this.dateFormatter = dateFormatter;
+		this.fileExtension = fileExtension;
+		this.mapper = mapper;
+		this.auditService = auditService;
+		this.self = self;
+	}
 
 	@Override
 	public List<DocumentDTO> findAll() {
