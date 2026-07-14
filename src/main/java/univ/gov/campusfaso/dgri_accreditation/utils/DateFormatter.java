@@ -9,8 +9,7 @@ import java.time.format.DateTimeFormatter;
 
 @Component
 public class DateFormatter {
-	private static final String DEFAULT_FORMAT = "dd-MM-yyyy";
-	
+
 	//formateur de instantDate en string
 	public String getInstantDateString(Instant date) {
 		if (date == null) {

@@ -9,6 +9,7 @@ import univ.gov.campusfaso.dgri_accreditation.enums.ETypeCritere;
 
 import jakarta.persistence.*;
 import java.time.LocalDate;
+import java.util.Objects;
 
 /**
  * Critère d'éligibilité paramétrable par l'administrateur DGRI (cahier §6.3.1).
@@ -62,4 +63,16 @@ public class CritereEligibilite extends AbstractAuditingEntity {
     @ManyToOne(optional = false)
     @JoinColumn(name = "id_type_demande")
     private TypeDemande typeDemande;
+
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (!(o instanceof CritereEligibilite that)) return false;
+        return idCritereEligibilite != null && Objects.equals(idCritereEligibilite, that.idCritereEligibilite);
+    }
+
+    @Override
+    public int hashCode() {
+        return getClass().hashCode();
+    }
 }

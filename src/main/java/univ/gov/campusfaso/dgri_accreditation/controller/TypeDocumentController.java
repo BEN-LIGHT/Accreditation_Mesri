@@ -7,14 +7,11 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import univ.gov.campusfaso.dgri_accreditation.config.EndpointConfig;
-import univ.gov.campusfaso.dgri_accreditation.dto.AnneeDTO;
 import univ.gov.campusfaso.dgri_accreditation.dto.TypeDocumentDTO;
 import univ.gov.campusfaso.dgri_accreditation.exceptions.DtoNullException;
 import univ.gov.campusfaso.dgri_accreditation.exceptions.ResourceNotFoundException;
-import univ.gov.campusfaso.dgri_accreditation.service.AnneeService;
 import univ.gov.campusfaso.dgri_accreditation.service.TypeDocumentService;
 
-import java.io.IOException;
 import java.util.List;
 
 @Tag(name = "TypeDocument", description = "Endpoints TypeDocument")

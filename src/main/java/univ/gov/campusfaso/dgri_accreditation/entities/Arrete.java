@@ -7,6 +7,7 @@ import lombok.Setter;
 
 import jakarta.persistence.*;
 import java.time.LocalDate;
+import java.util.Objects;
 
 /**
  * Arrêté d'accréditation généré automatiquement par la plateforme
@@ -55,4 +56,16 @@ public class Arrete extends AbstractAuditingEntity {
     @OneToOne(optional = false)
     @JoinColumn(name = "id_demande_accreditation", unique = true)
     private DemandeAccreditation demandeAccreditation;
+
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (!(o instanceof Arrete that)) return false;
+        return idArrete != null && Objects.equals(idArrete, that.idArrete);
+    }
+
+    @Override
+    public int hashCode() {
+        return getClass().hashCode();
+    }
 }

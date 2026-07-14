@@ -19,7 +19,6 @@ import univ.gov.campusfaso.dgri_accreditation.exceptions.FileNotSupportedExcepti
 import univ.gov.campusfaso.dgri_accreditation.exceptions.ResourceNotFoundException;
 import univ.gov.campusfaso.dgri_accreditation.service.DocumentService;
 
-import java.io.File;
 import java.net.MalformedURLException;
 import java.nio.file.Files;
 import java.nio.file.Path;

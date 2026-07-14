@@ -1,7 +1,6 @@
 package univ.gov.campusfaso.dgri_accreditation.dto;
 
 import lombok.*;
-import univ.gov.campusfaso.dgri_accreditation.entities.Promoteur;
 import univ.gov.campusfaso.dgri_accreditation.enums.ERole;
 
 import jakarta.persistence.EnumType;

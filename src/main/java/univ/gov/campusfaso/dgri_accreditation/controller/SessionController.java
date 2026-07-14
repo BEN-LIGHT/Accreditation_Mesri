@@ -7,7 +7,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import univ.gov.campusfaso.dgri_accreditation.config.EndpointConfig;
-import univ.gov.campusfaso.dgri_accreditation.entities.SessionAccreditation;
 import univ.gov.campusfaso.dgri_accreditation.dto.SessionAccreditationDTO;
 import univ.gov.campusfaso.dgri_accreditation.exceptions.DtoNullException;
 import univ.gov.campusfaso.dgri_accreditation.exceptions.ResourceNotFoundException;

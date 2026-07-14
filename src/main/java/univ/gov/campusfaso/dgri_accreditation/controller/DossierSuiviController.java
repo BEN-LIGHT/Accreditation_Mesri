@@ -13,7 +13,6 @@ import univ.gov.campusfaso.dgri_accreditation.exceptions.FileNotSupportedExcepti
 import univ.gov.campusfaso.dgri_accreditation.exceptions.ResourceNotFoundException;
 import univ.gov.campusfaso.dgri_accreditation.service.DossierSuiviService;
 
-import java.io.File;
 import java.util.List;
 
 @Tag(name = "DossierSuivi", description = "Endpoints DossierSuivi")

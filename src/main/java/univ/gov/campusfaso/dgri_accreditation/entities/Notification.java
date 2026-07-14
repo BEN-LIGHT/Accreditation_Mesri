@@ -8,6 +8,7 @@ import lombok.Setter;
 import jakarta.persistence.*;
 import java.time.Instant;
 import java.util.List;
+import java.util.Objects;
 
 @Getter
 @Setter
@@ -45,4 +46,16 @@ public class Notification extends AbstractAuditingEntity {
 	
 	@OneToMany(mappedBy = "notification", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
 	private List<Document> documents;
+
+	@Override
+	public boolean equals(Object o) {
+		if (this == o) return true;
+		if (!(o instanceof Notification that)) return false;
+		return idNotification != null && Objects.equals(idNotification, that.idNotification);
+	}
+
+	@Override
+	public int hashCode() {
+		return getClass().hashCode();
+	}
 }

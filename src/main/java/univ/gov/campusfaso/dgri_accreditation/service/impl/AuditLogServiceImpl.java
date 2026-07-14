@@ -7,14 +7,12 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import univ.gov.campusfaso.dgri_accreditation.dto.request.AuditLogFilterCriteria;
 import univ.gov.campusfaso.dgri_accreditation.dto.response.AuditLogResponseDTO;
 import univ.gov.campusfaso.dgri_accreditation.entities.AuditLog;
-import univ.gov.campusfaso.dgri_accreditation.enums.HttpMethodAudit;
 import univ.gov.campusfaso.dgri_accreditation.exceptions.ResourceNotFoundException;
 import univ.gov.campusfaso.dgri_accreditation.repositories.AuditLogRepository;
 import univ.gov.campusfaso.dgri_accreditation.service.AuditLogService;
-
-import java.time.LocalDateTime;
 
 @Service
 @RequiredArgsConstructor
@@ -43,16 +41,8 @@ public class AuditLogServiceImpl implements AuditLogService {
 
     @Override
     @Transactional(readOnly = true)
-    public Page<AuditLogResponseDTO> findByFilters(
-            String userId,
-            String userName,
-            String userRole,
-            HttpMethodAudit httpMethod,
-            String entityType,
-            LocalDateTime startDate,
-            LocalDateTime endDate,
-            Pageable pageable) {
-        return auditLogRepository.findByFilters(userId, userName, userRole, httpMethod, entityType, startDate, endDate, pageable)
+    public Page<AuditLogResponseDTO> findByFilters(AuditLogFilterCriteria criteria, Pageable pageable) {
+        return auditLogRepository.findByFilters(criteria, pageable)
                 .map(this::toDto);
     }
 

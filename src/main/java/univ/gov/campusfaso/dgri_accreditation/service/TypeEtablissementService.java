@@ -1,7 +1,6 @@
 package univ.gov.campusfaso.dgri_accreditation.service;
 
 import univ.gov.campusfaso.dgri_accreditation.dto.TypeEtablissementDTO;
-import univ.gov.campusfaso.dgri_accreditation.dto.TypeRechercheDTO;
 
 import java.util.List;
 

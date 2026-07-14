@@ -7,7 +7,6 @@ import org.springframework.stereotype.Repository;
 import univ.gov.campusfaso.dgri_accreditation.entities.CommissaireExpert;
 
 import java.util.List;
-import java.util.Optional;
 
 /**
  * Repository pour l'entité CommissaireExpert.

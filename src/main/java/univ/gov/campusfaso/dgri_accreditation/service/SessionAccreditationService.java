@@ -1,6 +1,5 @@
 package univ.gov.campusfaso.dgri_accreditation.service;
 
-import univ.gov.campusfaso.dgri_accreditation.entities.SessionAccreditation;
 import univ.gov.campusfaso.dgri_accreditation.dto.SessionAccreditationDTO;
 
 import java.util.List;

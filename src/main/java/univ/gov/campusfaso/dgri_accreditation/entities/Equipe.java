@@ -6,6 +6,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 import jakarta.persistence.*;
+import java.util.Objects;
 
 /**
  * Équipe qu'un promoteur peut constituer au sein de son établissement
@@ -37,4 +38,16 @@ public class Equipe extends AbstractAuditingEntity {
     @ManyToOne(optional = false)
     @JoinColumn(name = "id_promoteur")
     private Promoteur promoteur;
+
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (!(o instanceof Equipe that)) return false;
+        return idEquipe != null && Objects.equals(idEquipe, that.idEquipe);
+    }
+
+    @Override
+    public int hashCode() {
+        return getClass().hashCode();
+    }
 }

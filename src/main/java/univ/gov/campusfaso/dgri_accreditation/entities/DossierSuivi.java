@@ -6,8 +6,8 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 import jakarta.persistence.*;
-import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 @Getter
 @Setter
@@ -39,5 +39,16 @@ public class DossierSuivi extends AbstractAuditingEntity {
 	
 	@OneToMany(mappedBy = "dossierSuivi", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
 	private List<Document> documents;
-	
+
+	@Override
+	public boolean equals(Object o) {
+		if (this == o) return true;
+		if (!(o instanceof DossierSuivi that)) return false;
+		return idDossierSuivi != null && Objects.equals(idDossierSuivi, that.idDossierSuivi);
+	}
+
+	@Override
+	public int hashCode() {
+		return getClass().hashCode();
+	}
 }

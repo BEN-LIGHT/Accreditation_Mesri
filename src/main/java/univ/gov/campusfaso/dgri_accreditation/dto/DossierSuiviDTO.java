@@ -2,8 +2,6 @@ package univ.gov.campusfaso.dgri_accreditation.dto;
 
 import lombok.*;
 
-import java.util.List;
-
 @Data
 @NoArgsConstructor
 @AllArgsConstructor

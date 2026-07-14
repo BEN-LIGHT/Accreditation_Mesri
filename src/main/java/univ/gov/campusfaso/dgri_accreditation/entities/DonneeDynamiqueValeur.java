@@ -6,6 +6,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 import jakarta.persistence.*;
+import java.util.Objects;
 
 /**
  * Valeur soumise par un promoteur pour un champ dynamique donné, sur un
@@ -38,4 +39,16 @@ public class DonneeDynamiqueValeur extends AbstractAuditingEntity {
     /** Soft-delete propre à cette table (indépendant du `Statut` générique de AbstractAuditingEntity). */
     @Column(name = "est_supprime", nullable = false)
     private boolean estSupprime = false;
+
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (!(o instanceof DonneeDynamiqueValeur that)) return false;
+        return idDonneeDynamiqueValeur != null && Objects.equals(idDonneeDynamiqueValeur, that.idDonneeDynamiqueValeur);
+    }
+
+    @Override
+    public int hashCode() {
+        return getClass().hashCode();
+    }
 }

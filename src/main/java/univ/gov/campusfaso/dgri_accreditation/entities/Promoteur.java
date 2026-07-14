@@ -9,8 +9,8 @@ import univ.gov.campusfaso.dgri_accreditation.enums.ETypePromoteur;
 
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
-import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 @Getter
 @Setter
@@ -64,5 +64,16 @@ public class Promoteur extends AbstractAuditingEntity {
 	@Enumerated(EnumType.STRING)
 	@Column(name = "type_promoteur")
 	private ETypePromoteur typePromoteur;
-	
+
+	@Override
+	public boolean equals(Object o) {
+		if (this == o) return true;
+		if (!(o instanceof Promoteur that)) return false;
+		return idPromoteur != null && Objects.equals(idPromoteur, that.idPromoteur);
+	}
+
+	@Override
+	public int hashCode() {
+		return getClass().hashCode();
+	}
 }

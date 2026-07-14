@@ -10,6 +10,7 @@ import univ.gov.campusfaso.dgri_accreditation.enums.EStatutPaiement;
 import jakarta.persistence.*;
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.Objects;
 
 /**
  * Paiement des frais d'analyse d'une demande d'accréditation.
@@ -69,4 +70,16 @@ public class Paiement extends AbstractAuditingEntity {
      */
     @Transient
     private String urlRedirection;
+
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (!(o instanceof Paiement that)) return false;
+        return idPaiement != null && Objects.equals(idPaiement, that.idPaiement);
+    }
+
+    @Override
+    public int hashCode() {
+        return getClass().hashCode();
+    }
 }

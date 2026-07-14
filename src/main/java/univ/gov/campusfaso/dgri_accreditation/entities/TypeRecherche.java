@@ -8,6 +8,7 @@ import lombok.Setter;
 import jakarta.persistence.*;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 @Getter
 @Setter
@@ -19,7 +20,7 @@ public class TypeRecherche extends AbstractAuditingEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id_type_recherche")
-    private Long IdTypeRecherche;
+    private Long idTypeRecherche;
 
     @Column(name = "libelle_type_recherche")
     private String libelleTypeRecherche;
@@ -29,4 +30,16 @@ public class TypeRecherche extends AbstractAuditingEntity {
 
     @OneToMany(mappedBy = "typeRecherche", orphanRemoval = true, cascade = CascadeType.ALL, fetch = FetchType.LAZY)
     private List<Etablissement> etablissements = new ArrayList<>();
+
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (!(o instanceof TypeRecherche that)) return false;
+        return idTypeRecherche != null && Objects.equals(idTypeRecherche, that.idTypeRecherche);
+    }
+
+    @Override
+    public int hashCode() {
+        return getClass().hashCode();
+    }
 }

@@ -8,6 +8,7 @@ import lombok.Setter;
 import jakarta.persistence.*;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 /**
  * Catalogue des types d'équipe pertinents pour un type d'établissement
@@ -40,4 +41,16 @@ public class TypeEquipe extends AbstractAuditingEntity {
 
     @OneToMany(mappedBy = "typeEquipe", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
     private List<Equipe> equipes = new ArrayList<>();
+
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (!(o instanceof TypeEquipe that)) return false;
+        return idTypeEquipe != null && Objects.equals(idTypeEquipe, that.idTypeEquipe);
+    }
+
+    @Override
+    public int hashCode() {
+        return getClass().hashCode();
+    }
 }

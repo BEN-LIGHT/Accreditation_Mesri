@@ -8,6 +8,7 @@ import lombok.Setter;
 import jakarta.persistence.*;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 @Getter
 @Setter
@@ -26,4 +27,16 @@ public class TypeDocument extends AbstractAuditingEntity{
 
     @OneToMany(mappedBy = "typeDocument", orphanRemoval = true, cascade = CascadeType.ALL, fetch = FetchType.LAZY)
     private List<Document> documents =  new ArrayList<>();
+
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (!(o instanceof TypeDocument that)) return false;
+        return idTypeDocument != null && Objects.equals(idTypeDocument, that.idTypeDocument);
+    }
+
+    @Override
+    public int hashCode() {
+        return getClass().hashCode();
+    }
 }

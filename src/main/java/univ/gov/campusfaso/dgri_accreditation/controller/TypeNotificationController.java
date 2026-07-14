@@ -8,12 +8,9 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import jakarta.validation.Valid;
 import univ.gov.campusfaso.dgri_accreditation.config.EndpointConfig;
-import univ.gov.campusfaso.dgri_accreditation.entities.TypeNotification;
-import univ.gov.campusfaso.dgri_accreditation.dto.TypeDocumentDTO;
 import univ.gov.campusfaso.dgri_accreditation.dto.TypeNotificationDTO;
 import univ.gov.campusfaso.dgri_accreditation.exceptions.DtoNullException;
 import univ.gov.campusfaso.dgri_accreditation.exceptions.ResourceNotFoundException;
-import univ.gov.campusfaso.dgri_accreditation.service.TypeDocumentService;
 import univ.gov.campusfaso.dgri_accreditation.service.TypeNotificationService;
 
 import java.util.List;

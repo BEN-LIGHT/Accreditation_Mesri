@@ -8,8 +8,7 @@ import lombok.Setter;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
 import java.time.LocalDate;
-import java.util.ArrayList;
-import java.util.List;
+import java.util.Objects;
 
 @Getter
 @Setter
@@ -48,5 +47,16 @@ public class ResponsableEtablissement extends AbstractAuditingEntity {
 	@ManyToOne(optional = false)
 	@JoinColumn(name = "id_etablissement")
 	private Etablissement etablissement;
-	
+
+	@Override
+	public boolean equals(Object o) {
+		if (this == o) return true;
+		if (!(o instanceof ResponsableEtablissement that)) return false;
+		return idResponsableEtablissement != null && Objects.equals(idResponsableEtablissement, that.idResponsableEtablissement);
+	}
+
+	@Override
+	public int hashCode() {
+		return getClass().hashCode();
+	}
 }

@@ -8,6 +8,7 @@ import lombok.Setter;
 import jakarta.persistence.*;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 @Getter
 @Setter
@@ -26,5 +27,16 @@ public class TypeDemande extends AbstractAuditingEntity {
 	
 	@OneToMany(mappedBy = "typeDemande", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
 	private List<DemandeAccreditation> demandeAccreditations = new ArrayList<>();
-	
+
+	@Override
+	public boolean equals(Object o) {
+		if (this == o) return true;
+		if (!(o instanceof TypeDemande that)) return false;
+		return idTypeDemande != null && Objects.equals(idTypeDemande, that.idTypeDemande);
+	}
+
+	@Override
+	public int hashCode() {
+		return getClass().hashCode();
+	}
 }

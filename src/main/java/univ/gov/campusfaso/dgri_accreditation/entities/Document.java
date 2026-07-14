@@ -9,7 +9,7 @@ import univ.gov.campusfaso.dgri_accreditation.enums.EStatutValidationDocument;
 
 import jakarta.persistence.*;
 import java.time.Instant;
-import java.time.LocalDate;
+import java.util.Objects;
 
 @Getter
 @Setter
@@ -60,4 +60,16 @@ public class Document extends AbstractAuditingEntity {
 	@ManyToOne(optional = true)
 	@JoinColumn(name = "id_dossier_suivi")
 	private DossierSuivi dossierSuivi;
+
+	@Override
+	public boolean equals(Object o) {
+		if (this == o) return true;
+		if (!(o instanceof Document that)) return false;
+		return idDocument != null && Objects.equals(idDocument, that.idDocument);
+	}
+
+	@Override
+	public int hashCode() {
+		return getClass().hashCode();
+	}
 }

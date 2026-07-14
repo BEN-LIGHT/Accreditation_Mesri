@@ -6,8 +6,8 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 import jakarta.persistence.*;
-import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 @Getter
 @Setter
@@ -18,14 +18,25 @@ import java.util.List;
 public class Annee extends AbstractAuditingEntity {
 	
 	@OneToMany(mappedBy = "annee", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
-	List<SessionAccreditation> sessionAccreditations;
+	private List<SessionAccreditation> sessionAccreditations;
 	@OneToMany(mappedBy = "annee", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
-	List<DossierSuivi> dossierSuivis;
+	private List<DossierSuivi> dossierSuivis;
 	@Id
 	@GeneratedValue(strategy = GenerationType.IDENTITY)
 	@Column(name = "id_annee")
 	private Long idAnnee;
 	@Column(name = "libelle_annee")
 	private String libelleAnnee;
-	
+
+	@Override
+	public boolean equals(Object o) {
+		if (this == o) return true;
+		if (!(o instanceof Annee that)) return false;
+		return idAnnee != null && Objects.equals(idAnnee, that.idAnnee);
+	}
+
+	@Override
+	public int hashCode() {
+		return getClass().hashCode();
+	}
 }

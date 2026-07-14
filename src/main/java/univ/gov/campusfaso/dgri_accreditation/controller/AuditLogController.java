@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import univ.gov.campusfaso.dgri_accreditation.config.ApiEndpoints;
+import univ.gov.campusfaso.dgri_accreditation.dto.request.AuditLogFilterCriteria;
 import univ.gov.campusfaso.dgri_accreditation.dto.response.AuditLogResponseDTO;
 import univ.gov.campusfaso.dgri_accreditation.enums.HttpMethodAudit;
 import univ.gov.campusfaso.dgri_accreditation.security.Roles;
@@ -47,7 +48,9 @@ public class AuditLogController {
                 || httpMethod != null || entityType != null || startDate != null || endDate != null;
 
         Page<AuditLogResponseDTO> page = hasFilters
-                ? auditLogService.findByFilters(userId, userName, userRole, httpMethod, entityType, startDate, endDate, pageable)
+                ? auditLogService.findByFilters(
+                        new AuditLogFilterCriteria(userId, userName, userRole, httpMethod, entityType, startDate, endDate),
+                        pageable)
                 : auditLogService.findAll(pageable);
 
         return ResponseEntity.ok(page);

@@ -11,6 +11,7 @@ import jakarta.persistence.*;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Objects;
 
 /**
  * Demande d'accréditation : agrégat racine du workflow (cahier §5).
@@ -99,4 +100,16 @@ public class DemandeAccreditation extends AbstractAuditingEntity {
 
     @OneToMany(mappedBy = "demandeAccreditation", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
     private List<Notification> notifications;
+
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (!(o instanceof DemandeAccreditation that)) return false;
+        return idDemandeAccreditation != null && Objects.equals(idDemandeAccreditation, that.idDemandeAccreditation);
+    }
+
+    @Override
+    public int hashCode() {
+        return getClass().hashCode();
+    }
 }

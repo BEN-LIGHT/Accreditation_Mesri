@@ -3,7 +3,6 @@ package univ.gov.campusfaso.dgri_accreditation.entities;
 import lombok.EqualsAndHashCode;
 import lombok.Getter;
 import lombok.Setter;
-import univ.gov.campusfaso.dgri_accreditation.enums.ERole;
 
 import jakarta.persistence.*;
 
