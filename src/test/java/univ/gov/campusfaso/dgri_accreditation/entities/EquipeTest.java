@@ -61,7 +61,8 @@ class EquipeTest {
         Equipe equipe2 = new Equipe();
         equipe2.setIdEquipe(2L);
 
-        assertThat(equipe1).hasSameHashCodeAs(equipe2);
-        assertThat(equipe1).hasSameHashCodeAs(Equipe.class);
+        assertThat(equipe1)
+                .hasSameHashCodeAs(equipe2)
+                .hasSameHashCodeAs(Equipe.class);
     }
 }

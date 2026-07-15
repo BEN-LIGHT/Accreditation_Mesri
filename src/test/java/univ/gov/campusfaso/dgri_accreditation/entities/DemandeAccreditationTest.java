@@ -61,7 +61,8 @@ class DemandeAccreditationTest {
         DemandeAccreditation demande2 = new DemandeAccreditation();
         demande2.setIdDemandeAccreditation(2L);
 
-        assertThat(demande1).hasSameHashCodeAs(demande2);
-        assertThat(demande1).hasSameHashCodeAs(DemandeAccreditation.class);
+        assertThat(demande1)
+                .hasSameHashCodeAs(demande2)
+                .hasSameHashCodeAs(DemandeAccreditation.class);
     }
 }

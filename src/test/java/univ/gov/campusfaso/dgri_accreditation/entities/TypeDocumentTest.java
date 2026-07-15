@@ -61,7 +61,8 @@ class TypeDocumentTest {
         TypeDocument typeDocument2 = new TypeDocument();
         typeDocument2.setIdTypeDocument(2L);
 
-        assertThat(typeDocument1).hasSameHashCodeAs(typeDocument2);
-        assertThat(typeDocument1).hasSameHashCodeAs(TypeDocument.class);
+        assertThat(typeDocument1)
+                .hasSameHashCodeAs(typeDocument2)
+                .hasSameHashCodeAs(TypeDocument.class);
     }
 }

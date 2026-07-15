@@ -61,7 +61,8 @@ class DonneeDynamiqueValeurTest {
         DonneeDynamiqueValeur valeur2 = new DonneeDynamiqueValeur();
         valeur2.setIdDonneeDynamiqueValeur(2L);
 
-        assertThat(valeur1).hasSameHashCodeAs(valeur2);
-        assertThat(valeur1).hasSameHashCodeAs(DonneeDynamiqueValeur.class);
+        assertThat(valeur1)
+                .hasSameHashCodeAs(valeur2)
+                .hasSameHashCodeAs(DonneeDynamiqueValeur.class);
     }
 }

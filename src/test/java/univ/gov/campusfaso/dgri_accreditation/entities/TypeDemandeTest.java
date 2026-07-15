@@ -61,7 +61,8 @@ class TypeDemandeTest {
         TypeDemande typeDemande2 = new TypeDemande();
         typeDemande2.setIdTypeDemande(2L);
 
-        assertThat(typeDemande1).hasSameHashCodeAs(typeDemande2);
-        assertThat(typeDemande1).hasSameHashCodeAs(TypeDemande.class);
+        assertThat(typeDemande1)
+                .hasSameHashCodeAs(typeDemande2)
+                .hasSameHashCodeAs(TypeDemande.class);
     }
 }

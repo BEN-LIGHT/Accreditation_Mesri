@@ -61,7 +61,8 @@ class PaiementTest {
         Paiement paiement2 = new Paiement();
         paiement2.setIdPaiement(2L);
 
-        assertThat(paiement1).hasSameHashCodeAs(paiement2);
-        assertThat(paiement1).hasSameHashCodeAs(Paiement.class);
+        assertThat(paiement1)
+                .hasSameHashCodeAs(paiement2)
+                .hasSameHashCodeAs(Paiement.class);
     }
 }

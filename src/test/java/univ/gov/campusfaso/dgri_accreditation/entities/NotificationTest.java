@@ -61,7 +61,8 @@ class NotificationTest {
         Notification notification2 = new Notification();
         notification2.setIdNotification(2L);
 
-        assertThat(notification1).hasSameHashCodeAs(notification2);
-        assertThat(notification1).hasSameHashCodeAs(Notification.class);
+        assertThat(notification1)
+                .hasSameHashCodeAs(notification2)
+                .hasSameHashCodeAs(Notification.class);
     }
 }

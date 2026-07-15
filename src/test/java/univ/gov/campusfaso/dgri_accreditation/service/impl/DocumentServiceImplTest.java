@@ -270,8 +270,9 @@ class DocumentServiceImplTest {
     @Test
     void update_documentInconnu_lanceResourceNotFoundException() {
         when(documentRepository.findById(1L)).thenReturn(Optional.empty());
+        DocumentDTO dto = new DocumentDTO();
 
-        assertThatThrownBy(() -> documentService.update(1L, new DocumentDTO()))
+        assertThatThrownBy(() -> documentService.update(1L, dto))
                 .isInstanceOf(ResourceNotFoundException.class);
     }
 

@@ -61,7 +61,8 @@ class FraisAnalyseTest {
         FraisAnalyse frais2 = new FraisAnalyse();
         frais2.setIdFraisAnalyse(2L);
 
-        assertThat(frais1).hasSameHashCodeAs(frais2);
-        assertThat(frais1).hasSameHashCodeAs(FraisAnalyse.class);
+        assertThat(frais1)
+                .hasSameHashCodeAs(frais2)
+                .hasSameHashCodeAs(FraisAnalyse.class);
     }
 }

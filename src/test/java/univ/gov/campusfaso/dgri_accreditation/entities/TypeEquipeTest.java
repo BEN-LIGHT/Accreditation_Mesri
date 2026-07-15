@@ -61,7 +61,8 @@ class TypeEquipeTest {
         TypeEquipe typeEquipe2 = new TypeEquipe();
         typeEquipe2.setIdTypeEquipe(2L);
 
-        assertThat(typeEquipe1).hasSameHashCodeAs(typeEquipe2);
-        assertThat(typeEquipe1).hasSameHashCodeAs(TypeEquipe.class);
+        assertThat(typeEquipe1)
+                .hasSameHashCodeAs(typeEquipe2)
+                .hasSameHashCodeAs(TypeEquipe.class);
     }
 }

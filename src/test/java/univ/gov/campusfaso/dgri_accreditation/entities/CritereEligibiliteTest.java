@@ -61,7 +61,8 @@ class CritereEligibiliteTest {
         CritereEligibilite critere2 = new CritereEligibilite();
         critere2.setIdCritereEligibilite(2L);
 
-        assertThat(critere1).hasSameHashCodeAs(critere2);
-        assertThat(critere1).hasSameHashCodeAs(CritereEligibilite.class);
+        assertThat(critere1)
+                .hasSameHashCodeAs(critere2)
+                .hasSameHashCodeAs(CritereEligibilite.class);
     }
 }

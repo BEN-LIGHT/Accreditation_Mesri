@@ -61,7 +61,8 @@ class PromoteurTest {
         Promoteur promoteur2 = new Promoteur();
         promoteur2.setIdPromoteur(2L);
 
-        assertThat(promoteur1).hasSameHashCodeAs(promoteur2);
-        assertThat(promoteur1).hasSameHashCodeAs(Promoteur.class);
+        assertThat(promoteur1)
+                .hasSameHashCodeAs(promoteur2)
+                .hasSameHashCodeAs(Promoteur.class);
     }
 }

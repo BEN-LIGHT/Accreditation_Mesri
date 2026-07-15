@@ -61,7 +61,8 @@ class ResponsableEtablissementTest {
         ResponsableEtablissement responsable2 = new ResponsableEtablissement();
         responsable2.setIdResponsableEtablissement(2L);
 
-        assertThat(responsable1).hasSameHashCodeAs(responsable2);
-        assertThat(responsable1).hasSameHashCodeAs(ResponsableEtablissement.class);
+        assertThat(responsable1)
+                .hasSameHashCodeAs(responsable2)
+                .hasSameHashCodeAs(ResponsableEtablissement.class);
     }
 }
