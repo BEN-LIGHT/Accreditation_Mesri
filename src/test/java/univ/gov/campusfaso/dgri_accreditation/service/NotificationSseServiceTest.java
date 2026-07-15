@@ -9,6 +9,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
@@ -48,11 +49,11 @@ class NotificationSseServiceTest {
     }
 
     @Test
-    void pousser_canalInconnu_neFaitRien() {
+    void pousser_canalInconnu_neFaitRien() throws Exception {
         Map<String, Object> payload = Map.of("message", "test");
 
-        service.pousser("CANAL:inexistant", payload);
-        // Aucune exception : comportement silencieux attendu.
+        assertThatCode(() -> service.pousser("CANAL:inexistant", payload)).doesNotThrowAnyException();
+        assertThat(emitters()).doesNotContainKey("CANAL:inexistant");
     }
 
     @Test

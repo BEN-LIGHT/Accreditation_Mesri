@@ -13,6 +13,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.Properties;
 
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
@@ -41,12 +42,12 @@ class EmailServiceImplTest {
 
     @Test
     void init_sansMailSender_neLancePasException() {
-        emailServiceSansMailSender.init();
+        assertThatCode(() -> emailServiceSansMailSender.init()).doesNotThrowAnyException();
     }
 
     @Test
     void init_avecMailSender_neLancePasException() {
-        emailServiceAvecMailSender.init();
+        assertThatCode(() -> emailServiceAvecMailSender.init()).doesNotThrowAnyException();
     }
 
     @Test
@@ -60,8 +61,8 @@ class EmailServiceImplTest {
 
     @Test
     void sendEmail_mailSenderNull_neSendPas() {
-        emailServiceSansMailSender.sendEmail("dest@bf.bf", "Sujet", "Corps");
-        // Aucune exception : mailSender null est tolere.
+        assertThatCode(() -> emailServiceSansMailSender.sendEmail("dest@bf.bf", "Sujet", "Corps"))
+                .doesNotThrowAnyException();
     }
 
     @Test
@@ -96,7 +97,8 @@ class EmailServiceImplTest {
 
     @Test
     void sendHtmlEmail_mailSenderNull_neSendPas() {
-        emailServiceSansMailSender.sendHtmlEmail("dest@bf.bf", "Sujet", "<p>Corps</p>");
+        assertThatCode(() -> emailServiceSansMailSender.sendHtmlEmail("dest@bf.bf", "Sujet", "<p>Corps</p>"))
+                .doesNotThrowAnyException();
     }
 
     @Test

@@ -23,6 +23,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -256,9 +257,8 @@ class FileManagerServiceImplTest {
 
     @Test
     void delete_referenceNulle_neFaitRien() {
-        service.delete(null);
-        service.delete("  ");
-        // Pas d'exception : simple no-op.
+        assertThatCode(() -> service.delete(null)).doesNotThrowAnyException();
+        assertThatCode(() -> service.delete("  ")).doesNotThrowAnyException();
     }
 
     @Test
@@ -274,7 +274,7 @@ class FileManagerServiceImplTest {
 
     @Test
     void delete_fichierAbsent_neLanceRien() {
-        service.delete("documents/inconnu.pdf");
+        assertThatCode(() -> service.delete("documents/inconnu.pdf")).doesNotThrowAnyException();
     }
 
     @Test

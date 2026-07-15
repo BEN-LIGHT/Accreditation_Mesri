@@ -3,6 +3,9 @@ package univ.gov.campusfaso.dgri_accreditation.controller;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.web.servlet.MockMvc;
@@ -19,6 +22,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDate;
 import java.util.Optional;
+import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.when;
@@ -47,7 +51,7 @@ class ArreteControllerTest {
         mockMvc = MockMvcBuilders.standaloneSetup(controller).build();
     }
 
-    private Arrete unArrete(String cheminPdf) {
+    private static Arrete unArrete(String cheminPdf) {
         Arrete a = new Arrete();
         a.setNumeroArrete("BUR-RES-2026-0001");
         a.setDateSignature(LocalDate.of(2026, 1, 1));
@@ -66,20 +70,19 @@ class ArreteControllerTest {
         return a;
     }
 
-    @Test
-    void telechargerPdf_numeroInconnu_retourne404() throws Exception {
-        when(arreteRepository.findByNumeroArrete("INCONNU")).thenReturn(Optional.empty());
-
-        mockMvc.perform(get(BASE + "/INCONNU/pdf"))
-                .andExpect(status().isNotFound());
+    private static Stream<Arguments> casPdfIntrouvable() {
+        return Stream.of(
+                Arguments.of("numero inconnu", "INCONNU", Optional.empty()),
+                Arguments.of("fichier absent du disque", "BUR-RES-2026-0001",
+                        Optional.of(unArrete("/chemin/inexistant/arrete.pdf"))));
     }
 
-    @Test
-    void telechargerPdf_fichierIntrouvableSurDisque_retourne404() throws Exception {
-        when(arreteRepository.findByNumeroArrete("BUR-RES-2026-0001"))
-                .thenReturn(Optional.of(unArrete("/chemin/inexistant/arrete.pdf")));
+    @ParameterizedTest(name = "telechargerPdf : {0} -> 404")
+    @MethodSource("casPdfIntrouvable")
+    void telechargerPdf_pdfIntrouvable_retourne404(String nomCas, String numero, Optional<Arrete> arreteTrouve) throws Exception {
+        when(arreteRepository.findByNumeroArrete(numero)).thenReturn(arreteTrouve);
 
-        mockMvc.perform(get(BASE + "/BUR-RES-2026-0001/pdf"))
+        mockMvc.perform(get(BASE + "/" + numero + "/pdf"))
                 .andExpect(status().isNotFound());
     }
 

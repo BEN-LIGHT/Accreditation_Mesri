@@ -131,6 +131,32 @@ complexité cognitive 25→15 sur `DemandeWorkflowService` (déjà décomposée 
 | Remove this field injection and use constructor injection instead | `AffectationDossierServiceImpl.java`, `DocumentServiceImpl.java` | **Corrigé cette fois** | Les deux sessions précédentes avaient classé ce finding "inapplicable" car le champ `self` doit rester `@Lazy` pour casser le cycle de création du bean proxy, et la field injection semblait être le seul moyen. **Correction** : Spring accepte `@Lazy` sur un **paramètre de constructeur**, pas seulement sur un champ. Retiré `@RequiredArgsConstructor` (Lombok) des deux classes, ajouté un constructeur explicite `@Autowired` listant tous les champs + `@Lazy XxxService self` en dernier paramètre. Comportement runtime identique (mêmes 38 tests verts, y compris `DgriAccreditationApplicationTests` qui charge tout le contexte Spring et aurait échoué en cas de cycle non résolu). **Nouvelle convention** : ne plus utiliser `@Autowired @Lazy private XxxService self;` (field injection) sur un futur bean auto-référent — toujours passer `@Lazy` en paramètre de constructeur à la place |
 | This block of commented-out lines of code should be removed | `DemandeWorkflow.java` | **Reconfirmé inapplicable** | Re-relu ligne par ligne + `git diff`/`git log` sur le fichier : aucune ligne commentée n'existe dans le fichier committé actuel (75 lignes, uniquement des commentaires explicatifs Javadoc/inline normaux). Finding fantôme persistant dans l'export Sonar de l'utilisateur — probablement un résidu d'une version antérieure scannée. Rien à corriger tant qu'aucune ligne de code réelle n'apparaît commentée |
 
+## Session 2026-07-15 — S2699 "Add at least one assertion" + S5976 (tests dupliqués → paramétrer)
+
+Nouveau type de finding : cette fois sur les fichiers de **test** (ajoutés lors de la campagne de
+couverture JaCoCo des sessions précédentes), pas sur le code de production. Règle S2699 déclenchée
+par des tests écrits pour vérifier « aucune exception n'est levée » sans jamais poser d'assertion
+formelle (juste un commentaire du type `// Pas d'exception : simple no-op.`).
+
+| Règle Sonar | Fichier(s) | Statut | Correction appliquée |
+|---|---|---|---|
+| S2699 — Add at least one assertion to this test case | `FileManagerServiceImplTest.java` (`delete_referenceNulle_neFaitRien`, `delete_fichierAbsent_neLanceRien`) | **Corrigé** | `assertThatCode(() -> ...).doesNotThrowAnyException()` remplace l'appel nu |
+| S2699 | `NotificationSseServiceTest.java` (`pousser_canalInconnu_neFaitRien`) | **Corrigé** | Idem + assertion complémentaire `assertThat(emitters()).doesNotContainKey(...)` pour vérifier réellement le comportement "silencieux" plutôt que la seule absence d'exception |
+| S2699 | `EmailServiceImplTest.java` (`init_sansMailSender_neLancePasException`, `init_avecMailSender_neLancePasException`, `sendEmail_mailSenderNull_neSendPas`, `sendHtmlEmail_mailSenderNull_neSendPas`) | **Corrigé** | `assertThatCode(...).doesNotThrowAnyException()` — `init()` ne fait qu'un `log.warn`, aucun état observable autre que l'absence d'exception |
+| S5976 — Test cases dupliqués à paramétrer | `ArreteControllerTest.java` (`telechargerPdf_numeroInconnu_retourne404` + `telechargerPdf_fichierIntrouvableSurDisque_retourne404`) | **Corrigé** | Fusionnés en un seul `@ParameterizedTest` + `@MethodSource("casPdfIntrouvable")` (`telechargerPdf_pdfIntrouvable_retourne404`). `unArrete(...)` rendu `static` pour être utilisable depuis la `@MethodSource` (obligatoirement statique en lifecycle `PER_METHOD` par défaut) |
+
+**Convention à respecter désormais** : pour un test qui vérifie explicitement « aucune exception
+n'est levée » sur un appel `void`, ne jamais se contenter d'appeler la méthode nue avec un
+commentaire — toujours envelopper dans `assertThatCode(() -> ...).doesNotThrowAnyException()`
+(AssertJ), qui est reconnu comme une assertion formelle par Sonar (S2699) contrairement à un simple
+commentaire. Quand c'est possible, ajouter une assertion complémentaire sur un effet observable
+(état d'une collection, absence d'appel `verify(mock, never())`, etc.) plutôt que de s'arrêter à
+l'absence d'exception.
+
+Vérifié par compilation + exécution ciblée (`mvn -o test -Dtest=FileManagerServiceImplTest,
+NotificationSseServiceTest,EmailServiceImplTest,ArreteControllerTest`) : les 4 classes passent
+(exit 0), aucune régression.
+
 ## Procédure avant toute nouvelle correction Sonar
 
 1. Vérifier dans le tableau ci-dessus si le fichier concerné a déjà une convention documentée.
