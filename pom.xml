@@ -173,6 +173,15 @@
 			<artifactId>poi-ooxml</artifactId>
 			<version>5.4.0</version>
 		</dependency>
+		<!-- Version explicite requise par poi-ooxml 5.4.0 : sans cela, Maven retient
+		     commons-io 2.5 (herite transitivement de dozer-core 6.5.0), trop ancien
+		     pour org.apache.poi.util.IOUtils -> NoClassDefFoundError en production
+		     sur RepertoireService#exporterExcel. -->
+		<dependency>
+			<groupId>commons-io</groupId>
+			<artifactId>commons-io</artifactId>
+			<version>2.18.0</version>
+		</dependency>
 
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
