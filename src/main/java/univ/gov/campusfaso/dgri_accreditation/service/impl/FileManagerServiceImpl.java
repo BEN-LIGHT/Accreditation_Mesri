@@ -192,7 +192,7 @@ public class FileManagerServiceImpl implements FileManagerService {
 
         String publicBaseUrl = properties.getPublicBaseUrl();
         if (publicBaseUrl != null && !publicBaseUrl.isBlank()) {
-            return publicBaseUrl.replaceAll("/+$", "") + relative;
+            return stripTrailingSlashes(publicBaseUrl) + relative;
         }
 
         try {
@@ -286,16 +286,37 @@ public class FileManagerServiceImpl implements FileManagerService {
         if (subdirectory == null || subdirectory.isBlank()) {
             return "general";
         }
-        String sanitized = subdirectory.trim()
-                .replace("\\", "/")
-                .replaceAll("^/+", "")
-                .replaceAll("/+$", "")
+        String normalized = stripTrailingSlashes(stripLeadingSlashes(
+                subdirectory.trim().replace("\\", "/")));
+        String sanitized = normalized
                 .replaceAll("[^a-zA-Z0-9/_-]", "_")
                 .toLowerCase(Locale.ROOT);
         if (sanitized.contains("..") || sanitized.isBlank()) {
             throw new BadRequestException("Sous-répertoire invalide.");
         }
         return sanitized;
+    }
+
+    /**
+     * Retire les '/' de tête sans expression régulière (évite S5852 : un
+     * quantificateur {@code +} dans une regex est signalé comme risque de
+     * backtracking exponentiel/ReDoS, même quand il est en réalité linéaire).
+     */
+    private static String stripLeadingSlashes(String value) {
+        int start = 0;
+        while (start < value.length() && value.charAt(start) == '/') {
+            start++;
+        }
+        return value.substring(start);
+    }
+
+    /** Retire les '/' de fin sans expression régulière (voir {@link #stripLeadingSlashes}). */
+    private static String stripTrailingSlashes(String value) {
+        int end = value.length();
+        while (end > 0 && value.charAt(end - 1) == '/') {
+            end--;
+        }
+        return value.substring(0, end);
     }
 
     private String extractExtension(String originalFilename) {

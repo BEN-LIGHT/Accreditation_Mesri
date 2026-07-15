@@ -157,6 +157,22 @@ Vérifié par compilation + exécution ciblée (`mvn -o test -Dtest=FileManagerS
 NotificationSseServiceTest,EmailServiceImplTest,ArreteControllerTest`) : les 4 classes passent
 (exit 0), aucune régression.
 
+## Session 2026-07-15 (bis) — S5852 (ReDoS) + S4502 (CSRF hotspot) sur le code de production
+
+Export Sonar (Quality Gate en échec) collé par l'utilisateur, 3 hotspots pointés :
+
+| Règle Sonar | Fichier(s) | Statut | Détail / correction |
+|---|---|---|---|
+| S5852 — regex vulnérable au backtracking polynomial (ReDoS) | `FileManagerServiceImpl.java` — `toPublicUrl` (`replaceAll("/+$", "")`) + `sanitizeSubdirectory` (`replaceAll("^/+", "")` **et** `replaceAll("/+$", "")`) | **Corrigé** | Les 3 regex à quantificateur `+` remplacées par deux helpers sans regex, `stripLeadingSlashes` / `stripTrailingSlashes` (simple scan de caractères). Comportement strictement identique (42 tests `FileManagerServiceImplTest` verts, dont le cas qui vérifie le retrait tête/fin ET la conservation des `//` internes). Avantage annexe : plus de compilation d'un `Pattern` à chaque appel. ⚠️ L'utilisateur n'avait collé que 2 des 3 occurrences ; la 3ᵉ (`^/+`) aurait aussi été signalée — toujours grep l'ensemble du fichier avant de conclure. **Le 3ᵉ `replaceAll("[^a-zA-Z0-9/_-]", "_")` est laissé tel quel** : une classe de caractères négée sans quantificateur ambigu est linéaire, S5852 ne la signale pas. |
+| S4502 — désactivation de la protection CSRF (**Security Hotspot**) | `SecurityConfig.java` (`.csrf(AbstractHttpConfigurer::disable)`) | **Volontairement conservé + justifié** | ⚠️ **Ne PAS activer CSRF** : l'API est 100 % stateless (`SessionCreationPolicy.STATELESS`) et s'authentifie uniquement par JWT Bearer dans l'en-tête `Authorization`, jamais par cookie de session. La CSRF exploite l'envoi auto de cookies par le navigateur → sans objet ici, et l'activer casserait le frontend (token CSRF requis sur chaque POST/PUT). Ajout d'un commentaire de justification au-dessus de la ligne. **Un hotspot Sonar ne se « corrige » pas par le code** : il doit être marqué « Safe / Reviewed » dans l'UI SonarQube (Security Hotspots → ce hotspot → Review → Safe). Les hotspots sont comptés séparément des *issues* : ils n'entrent pas dans la condition « New issues > 0 » du Quality Gate. |
+
+**Note sur le Quality Gate (capture du 2026-07-15)** : la condition en échec est « **New issues (93) is greater than 0** ». Ces 93 sont des *issues* (code smells/bugs), **distinctes** des Security Hotspots ci-dessus. Corriger les 3 hotspots ne fait pas passer la gate à lui seul ; il faut traiter les 93 issues (export complet nécessaire) et/ou la couverture. À demander à l'utilisateur : coller l'export complet des 93 issues, ou ajuster le seuil côté serveur SonarQube.
+
+**Convention** : ne jamais utiliser de regex à quantificateur (`+`, `*`, `{n,}`) pour un simple
+strip de caractères en tête/fin — préférer un scan `charAt` (helpers `stripLeadingSlashes`/
+`stripTrailingSlashes` déjà disponibles sur `FileManagerServiceImpl`). Ne jamais « corriger » un
+hotspot CSRF en activant CSRF sur une API stateless JWT : le marquer Safe dans l'UI.
+
 ## Procédure avant toute nouvelle correction Sonar
 
 1. Vérifier dans le tableau ci-dessus si le fichier concerné a déjà une convention documentée.

@@ -52,6 +52,13 @@ public class SecurityConfig {
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
+                // CSRF désactivé volontairement : cette API est 100 % stateless
+                // (SessionCreationPolicy.STATELESS) et s'authentifie uniquement via des
+                // jetons JWT Bearer portés dans l'en-tête Authorization, jamais via des
+                // cookies de session. Une attaque CSRF repose sur l'envoi automatique de
+                // cookies par le navigateur ; sans cookie d'authentification, la protection
+                // CSRF est sans objet et l'activer casserait le frontend (chaque POST/PUT
+                // exigerait un token CSRF). Hotspot Sonar S4502 à marquer « Safe » dans l'UI.
                 .csrf(AbstractHttpConfigurer::disable)
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
