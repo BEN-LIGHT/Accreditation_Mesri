@@ -117,7 +117,9 @@ class EtablissementServiceImplTest {
 
     @Test
     void create_missingPromoteur_throwsIllegalArgumentException() {
-        assertThatThrownBy(() -> etablissementService.create(new EtablissementDTO()))
+        EtablissementDTO dto = new EtablissementDTO();
+
+        assertThatThrownBy(() -> etablissementService.create(dto))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("promoteur");
     }
@@ -254,8 +256,9 @@ class EtablissementServiceImplTest {
     @Test
     void update_unknownId_throwsResourceNotFoundException() {
         when(etablissementRepository.findById(1L)).thenReturn(Optional.empty());
+        EtablissementDTO dto = new EtablissementDTO();
 
-        assertThatThrownBy(() -> etablissementService.update(1L, new EtablissementDTO()))
+        assertThatThrownBy(() -> etablissementService.update(1L, dto))
                 .isInstanceOf(ResourceNotFoundException.class);
     }
 

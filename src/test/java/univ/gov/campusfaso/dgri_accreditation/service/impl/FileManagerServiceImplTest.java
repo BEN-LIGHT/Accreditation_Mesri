@@ -25,8 +25,6 @@ import java.nio.file.Path;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
 
 class FileManagerServiceImplTest {
 
@@ -183,7 +181,7 @@ class FileManagerServiceImplTest {
     }
 
     @Test
-    void resolvePhysicalPath_fichierExistant_retourneLeChemin() throws IOException {
+    void resolvePhysicalPath_fichierExistant_retourneLeChemin() {
         FileUploadResponseDTO reponse = service.store(pdf("piece.pdf", "contenu".getBytes()), FileStorageScope.DOCUMENTS, "d1");
 
         Path chemin = service.resolvePhysicalPath(reponse.getStoredReference());
@@ -209,7 +207,7 @@ class FileManagerServiceImplTest {
     }
 
     @Test
-    void loadAsResource_fichierExistant_retourneUneRessourceLisible() throws IOException {
+    void loadAsResource_fichierExistant_retourneUneRessourceLisible() {
         FileUploadResponseDTO reponse = service.store(pdf("piece.pdf", "contenu".getBytes()), FileStorageScope.DOCUMENTS, "d1");
 
         Resource resource = service.loadAsResource(reponse.getStoredReference());
@@ -240,7 +238,7 @@ class FileManagerServiceImplTest {
     }
 
     @Test
-    void exists_fichierExistant_retourneVrai() throws IOException {
+    void exists_fichierExistant_retourneVrai() {
         FileUploadResponseDTO reponse = service.store(pdf("piece.pdf", "contenu".getBytes()), FileStorageScope.DOCUMENTS, "d1");
 
         assertThat(service.exists(reponse.getStoredReference())).isTrue();
@@ -262,7 +260,7 @@ class FileManagerServiceImplTest {
     }
 
     @Test
-    void delete_fichierExistant_leSupprime() throws IOException {
+    void delete_fichierExistant_leSupprime() {
         FileUploadResponseDTO reponse = service.store(pdf("piece.pdf", "contenu".getBytes()), FileStorageScope.DOCUMENTS, "d1");
         Path chemin = service.resolvePhysicalPath(reponse.getStoredReference());
         assertThat(Files.exists(chemin)).isTrue();

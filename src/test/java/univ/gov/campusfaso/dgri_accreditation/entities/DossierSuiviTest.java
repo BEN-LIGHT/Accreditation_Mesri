@@ -61,7 +61,7 @@ class DossierSuiviTest {
         DossierSuivi dossier2 = new DossierSuivi();
         dossier2.setIdDossierSuivi(2L);
 
-        assertThat(dossier1.hashCode()).isEqualTo(dossier2.hashCode());
-        assertThat(dossier1.hashCode()).isEqualTo(DossierSuivi.class.hashCode());
+        assertThat(dossier1).hasSameHashCodeAs(dossier2);
+        assertThat(dossier1).hasSameHashCodeAs(DossierSuivi.class);
     }
 }

@@ -129,8 +129,9 @@ class CommissaireExpertServiceImplTest {
     @Test
     void update_unknownId_throwsResourceNotFoundException() {
         when(commissaireExpertRepository.findById(99L)).thenReturn(Optional.empty());
+        CommissaireExpertDTO dto = new CommissaireExpertDTO();
 
-        assertThatThrownBy(() -> commissaireExpertService.update(99L, new CommissaireExpertDTO()))
+        assertThatThrownBy(() -> commissaireExpertService.update(99L, dto))
                 .isInstanceOf(ResourceNotFoundException.class);
     }
 

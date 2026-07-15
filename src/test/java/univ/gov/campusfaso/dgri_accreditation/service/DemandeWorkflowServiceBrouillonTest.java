@@ -3,7 +3,6 @@ package univ.gov.campusfaso.dgri_accreditation.service;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
-import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import univ.gov.campusfaso.dgri_accreditation.dto.MiseAJourBrouillonRequest;
 import univ.gov.campusfaso.dgri_accreditation.entities.Annee;
@@ -24,7 +23,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -65,7 +63,7 @@ class DemandeWorkflowServiceBrouillonTest extends DemandeWorkflowServiceTestBase
         assertThat(resultat.getLibelleDemande()).isEqualTo("Mon projet");
         assertThat(resultat.getStatutDemande()).isEqualTo(EStatutDemande.BROUILLON);
         verify(promoteurRepository, never()).save(any());
-        verify(auditService).tracer(eq("BROUILLON_CREE"), eq("DemandeAccreditation"), eq(1L), eq("Mon projet"));
+        verify(auditService).tracer("BROUILLON_CREE", "DemandeAccreditation", 1L, "Mon projet");
     }
 
     @Test
@@ -208,7 +206,7 @@ class DemandeWorkflowServiceBrouillonTest extends DemandeWorkflowServiceTestBase
         service.supprimerBrouillon(1L);
 
         verify(demandeRepository).delete(d);
-        verify(auditService).tracer(eq("BROUILLON_SUPPRIME"), eq("DemandeAccreditation"), eq(1L), eq(null));
+        verify(auditService).tracer("BROUILLON_SUPPRIME", "DemandeAccreditation", 1L, null);
     }
 
     // ------------------------------------------------------------------
@@ -218,8 +216,9 @@ class DemandeWorkflowServiceBrouillonTest extends DemandeWorkflowServiceTestBase
     @Test
     void mettreAJourBrouillon_demandeInconnue_lanceIllegalArgumentException() {
         when(demandeRepository.findById(1L)).thenReturn(Optional.empty());
+        MiseAJourBrouillonRequest req = new MiseAJourBrouillonRequest();
 
-        assertThatThrownBy(() -> service.mettreAJourBrouillon(1L, new MiseAJourBrouillonRequest()))
+        assertThatThrownBy(() -> service.mettreAJourBrouillon(1L, req))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 
@@ -227,8 +226,9 @@ class DemandeWorkflowServiceBrouillonTest extends DemandeWorkflowServiceTestBase
     void mettreAJourBrouillon_statutNonBrouillon_lanceIllegalStateException() {
         DemandeAccreditation d = demande(1L, EStatutDemande.SOUMISE);
         when(demandeRepository.findById(1L)).thenReturn(Optional.of(d));
+        MiseAJourBrouillonRequest req = new MiseAJourBrouillonRequest();
 
-        assertThatThrownBy(() -> service.mettreAJourBrouillon(1L, new MiseAJourBrouillonRequest()))
+        assertThatThrownBy(() -> service.mettreAJourBrouillon(1L, req))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -283,7 +283,7 @@ class DemandeWorkflowServiceBrouillonTest extends DemandeWorkflowServiceTestBase
         assertThat(etab.getTypeRecherche()).isSameAs(typeRecherche);
         verify(promoteurRepository).save(promoteur);
         verify(etablissementRepository).save(etab);
-        verify(auditService).tracer(eq("BROUILLON_MIS_A_JOUR"), eq("DemandeAccreditation"), eq(1L), eq("Nouveau libelle"));
+        verify(auditService).tracer("BROUILLON_MIS_A_JOUR", "DemandeAccreditation", 1L, "Nouveau libelle");
     }
 
     @Test

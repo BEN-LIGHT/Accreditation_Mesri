@@ -111,7 +111,9 @@ class ResponsableEtablissementServiceImplTest {
 
     @Test
     void create_missingEtablissement_throwsIllegalArgumentException() {
-        assertThatThrownBy(() -> responsableEtablissementService.create(new ResponsableEtablissementDTO()))
+        ResponsableEtablissementDTO dto = new ResponsableEtablissementDTO();
+
+        assertThatThrownBy(() -> responsableEtablissementService.create(dto))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("établissement");
     }

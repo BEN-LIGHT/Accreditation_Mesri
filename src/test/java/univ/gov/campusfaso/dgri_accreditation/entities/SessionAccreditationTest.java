@@ -61,7 +61,7 @@ class SessionAccreditationTest {
         SessionAccreditation session2 = new SessionAccreditation();
         session2.setIdSession(2L);
 
-        assertThat(session1.hashCode()).isEqualTo(session2.hashCode());
-        assertThat(session1.hashCode()).isEqualTo(SessionAccreditation.class.hashCode());
+        assertThat(session1).hasSameHashCodeAs(session2);
+        assertThat(session1).hasSameHashCodeAs(SessionAccreditation.class);
     }
 }

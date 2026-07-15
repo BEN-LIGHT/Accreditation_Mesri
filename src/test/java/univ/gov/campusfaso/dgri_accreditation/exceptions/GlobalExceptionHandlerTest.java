@@ -7,6 +7,9 @@ import jakarta.persistence.EntityNotFoundException;
 import jakarta.validation.ConstraintViolationException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.OptimisticLockingFailureException;
@@ -28,6 +31,7 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeParseException;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
@@ -371,15 +375,31 @@ class GlobalExceptionHandlerTest {
                 .isEqualTo("Une valeur dupliquée existe déjà pour le champ 'email'.");
     }
 
-    @Test
-    void handleDataIntegrityViolationException_uniqueWithoutKeyPattern_usesGenericFieldName() {
-        Throwable racine = new RuntimeException("unique constraint violated without key detail");
+    @ParameterizedTest(name = "resolveIntegrityMessage : {0}")
+    @MethodSource("casViolationIntegrite")
+    void handleDataIntegrityViolationException_messageResolu(String nomCas, String messageRacine, String messageAttendu) {
+        Throwable racine = new RuntimeException(messageRacine);
         DataIntegrityViolationException ex = new DataIntegrityViolationException("insertion refusee", racine);
 
         ResponseEntity<GlobalExceptionHandler.ErrorResponse> response = handler.handleDataIntegrityViolationException(ex);
 
-        assertThat(response.getBody().message())
-                .isEqualTo("Une valeur dupliquée existe déjà pour le champ 'indiqué'.");
+        assertThat(response.getBody().message()).isEqualTo(messageAttendu);
+    }
+
+    private static Stream<Arguments> casViolationIntegrite() {
+        return Stream.of(
+                Arguments.of("unique sans motif de cle -> champ generique",
+                        "unique constraint violated without key detail",
+                        "Une valeur dupliquée existe déjà pour le champ 'indiqué'."),
+                Arguments.of("null value avec colonne -> nom de colonne extrait",
+                        "null value in column \"nom_promoteur\" violates not-null constraint",
+                        "Le champ 'nom_promoteur' est obligatoire."),
+                Arguments.of("not-null sans colonne -> message generique",
+                        "not-null constraint failed without column detail",
+                        "Un champ obligatoire est manquant."),
+                Arguments.of("cause inconnue -> message de contrainte generique",
+                        "contrainte inconnue",
+                        "Violation de contrainte de données."));
     }
 
     @Test
@@ -390,37 +410,6 @@ class GlobalExceptionHandlerTest {
         ResponseEntity<GlobalExceptionHandler.ErrorResponse> response = handler.handleDataIntegrityViolationException(ex);
 
         assertThat(response.getBody().message()).contains("référence invalide");
-    }
-
-    @Test
-    void handleDataIntegrityViolationException_nullValueWithColumnMatch_extractsColumnName() {
-        Throwable racine = new RuntimeException(
-                "null value in column \"nom_promoteur\" violates not-null constraint");
-        DataIntegrityViolationException ex = new DataIntegrityViolationException("insertion refusee", racine);
-
-        ResponseEntity<GlobalExceptionHandler.ErrorResponse> response = handler.handleDataIntegrityViolationException(ex);
-
-        assertThat(response.getBody().message()).isEqualTo("Le champ 'nom_promoteur' est obligatoire.");
-    }
-
-    @Test
-    void handleDataIntegrityViolationException_notNullConstraintWithoutColumnMatch_usesGenericMessage() {
-        Throwable racine = new RuntimeException("not-null constraint failed without column detail");
-        DataIntegrityViolationException ex = new DataIntegrityViolationException("insertion refusee", racine);
-
-        ResponseEntity<GlobalExceptionHandler.ErrorResponse> response = handler.handleDataIntegrityViolationException(ex);
-
-        assertThat(response.getBody().message()).isEqualTo("Un champ obligatoire est manquant.");
-    }
-
-    @Test
-    void handleDataIntegrityViolationException_unknownCause_returnsGenericConstraintMessage() {
-        Throwable racine = new RuntimeException("contrainte inconnue");
-        DataIntegrityViolationException ex = new DataIntegrityViolationException("insertion refusee", racine);
-
-        ResponseEntity<GlobalExceptionHandler.ErrorResponse> response = handler.handleDataIntegrityViolationException(ex);
-
-        assertThat(response.getBody().message()).isEqualTo("Violation de contrainte de données.");
     }
 
     @Test
@@ -441,7 +430,7 @@ class GlobalExceptionHandlerTest {
     }
 
     @Test
-    void handleHttpMessageNotReadableException_invalidFormatLocalDateTime_returnsSpecificMessage() throws Exception {
+    void handleHttpMessageNotReadableException_invalidFormatLocalDateTime_returnsSpecificMessage() {
         JsonParser parser = mock(JsonParser.class);
         InvalidFormatException cause = InvalidFormatException.from(parser, "format invalide", "abc", LocalDateTime.class);
         cause.prependPath(Object.class, "dateSoumission");
@@ -457,7 +446,7 @@ class GlobalExceptionHandlerTest {
     }
 
     @Test
-    void handleHttpMessageNotReadableException_invalidFormatLocalDate_returnsSpecificMessage() throws Exception {
+    void handleHttpMessageNotReadableException_invalidFormatLocalDate_returnsSpecificMessage() {
         JsonParser parser = mock(JsonParser.class);
         InvalidFormatException cause = InvalidFormatException.from(parser, "format invalide", "abc", LocalDate.class);
         cause.prependPath(Object.class, "dateCreation");
@@ -470,7 +459,7 @@ class GlobalExceptionHandlerTest {
     }
 
     @Test
-    void handleHttpMessageNotReadableException_invalidFormatEnum_returnsSpecificMessage() throws Exception {
+    void handleHttpMessageNotReadableException_invalidFormatEnum_returnsSpecificMessage() {
         JsonParser parser = mock(JsonParser.class);
         InvalidFormatException cause = InvalidFormatException.from(parser, "enum invalide", "INCONNU", ERole.class);
         cause.prependPath(Object.class, "role");
@@ -483,7 +472,7 @@ class GlobalExceptionHandlerTest {
     }
 
     @Test
-    void handleHttpMessageNotReadableException_invalidFormatOtherType_returnsDefaultMessage() throws Exception {
+    void handleHttpMessageNotReadableException_invalidFormatOtherType_returnsDefaultMessage() {
         JsonParser parser = mock(JsonParser.class);
         InvalidFormatException cause = InvalidFormatException.from(parser, "format invalide", "abc", Integer.class);
         HttpMessageNotReadableException ex =
@@ -495,7 +484,7 @@ class GlobalExceptionHandlerTest {
     }
 
     @Test
-    void handleHttpMessageNotReadableException_invalidFormatNullTargetType_returnsDefaultMessage() throws Exception {
+    void handleHttpMessageNotReadableException_invalidFormatNullTargetType_returnsDefaultMessage() {
         JsonParser parser = mock(JsonParser.class);
         InvalidFormatException cause = InvalidFormatException.from(parser, "format invalide", "abc", null);
         HttpMessageNotReadableException ex =
@@ -507,7 +496,7 @@ class GlobalExceptionHandlerTest {
     }
 
     @Test
-    void handleHttpMessageNotReadableException_mismatchedInputWithPath_returnsFieldMessage() throws Exception {
+    void handleHttpMessageNotReadableException_mismatchedInputWithPath_returnsFieldMessage() {
         JsonParser parser = mock(JsonParser.class);
         MismatchedInputException cause = MismatchedInputException.from(parser, String.class, "type incompatible");
         cause.prependPath(Object.class, "libelle");
@@ -520,7 +509,7 @@ class GlobalExceptionHandlerTest {
     }
 
     @Test
-    void handleHttpMessageNotReadableException_mismatchedInputWithoutPath_usesDefaultFieldName() throws Exception {
+    void handleHttpMessageNotReadableException_mismatchedInputWithoutPath_usesDefaultFieldName() {
         JsonParser parser = mock(JsonParser.class);
         MismatchedInputException cause = MismatchedInputException.from(parser, String.class, "type incompatible");
         HttpMessageNotReadableException ex =

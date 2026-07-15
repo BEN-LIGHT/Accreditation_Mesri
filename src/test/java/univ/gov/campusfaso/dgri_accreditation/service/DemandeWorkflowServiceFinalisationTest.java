@@ -118,7 +118,7 @@ class DemandeWorkflowServiceFinalisationTest extends DemandeWorkflowServiceTestB
 
         assertThat(resultat.getStatutDemande()).isEqualTo(EStatutDemande.REJETEE);
         assertThat(resultat.getMotifRejet()).isEqualTo("Dossier incomplet");
-        verify(auditService).tracer(eq("DEMANDE_REJETEE"), eq("DemandeAccreditation"), eq(1L), eq("Dossier incomplet"));
+        verify(auditService).tracer("DEMANDE_REJETEE", "DemandeAccreditation", 1L, "Dossier incomplet");
         verify(emailService).sendEmail(eq("p@bf.bf"), anyString(), anyString());
         verify(arreteService, never()).genererPourDemande(any());
     }
@@ -187,7 +187,7 @@ class DemandeWorkflowServiceFinalisationTest extends DemandeWorkflowServiceTestB
 
         assertThat(resultat.getStatutDemande()).isEqualTo(EStatutDemande.REJETEE);
         assertThat(resultat.getMotifRejet()).isEqualTo("Dossier insuffisant");
-        verify(auditService).tracer(eq("DEMANDE_REJETEE_COMMISSAIRE"), eq("DemandeAccreditation"), eq(1L), eq("Dossier insuffisant"));
+        verify(auditService).tracer("DEMANDE_REJETEE_COMMISSAIRE", "DemandeAccreditation", 1L, "Dossier insuffisant");
         verify(arreteService, never()).genererPourDemande(any());
     }
 
@@ -222,6 +222,6 @@ class DemandeWorkflowServiceFinalisationTest extends DemandeWorkflowServiceTestB
         service.notifierDecisionAccreditation(1L);
 
         verify(emailService).sendEmail(eq("p@bf.bf"), anyString(), anyString());
-        verify(auditService).tracer(eq("PROMOTEUR_NOTIFIE_ACCREDITATION"), eq("DemandeAccreditation"), eq(1L), eq("BUR-RES-2026-0001"));
+        verify(auditService).tracer("PROMOTEUR_NOTIFIE_ACCREDITATION", "DemandeAccreditation", 1L, "BUR-RES-2026-0001");
     }
 }

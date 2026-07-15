@@ -230,7 +230,7 @@ class TableauDeBordServiceImplTest {
         TableauDeBordDTO dto = service.obtenirTableauDeBord();
 
         assertThat(dto.getRepartitionParStatut()).hasSize(EStatutDemande.values().length);
-        assertThat(dto.getRepartitionParStatut().get(EStatutDemande.SOUMISE)).isEqualTo(2L);
+        assertThat(dto.getRepartitionParStatut()).containsEntry(EStatutDemande.SOUMISE, 2L);
         assertThat(dto.getRepartitionParStatut().get(EStatutDemande.BROUILLON)).isZero();
     }
 

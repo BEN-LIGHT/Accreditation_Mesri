@@ -61,7 +61,7 @@ class EtablissementTest {
         Etablissement etablissement2 = new Etablissement();
         etablissement2.setIdEtablissement(2L);
 
-        assertThat(etablissement1.hashCode()).isEqualTo(etablissement2.hashCode());
-        assertThat(etablissement1.hashCode()).isEqualTo(Etablissement.class.hashCode());
+        assertThat(etablissement1).hasSameHashCodeAs(etablissement2);
+        assertThat(etablissement1).hasSameHashCodeAs(Etablissement.class);
     }
 }

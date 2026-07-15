@@ -22,8 +22,6 @@ import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -65,7 +63,7 @@ class DemandeWorkflowServiceResultatsTest extends DemandeWorkflowServiceTestBase
 
         assertThat(resultat.getStatutDemande()).isEqualTo(EStatutDemande.RESULTATS_UPLOADES);
         assertThat(resultat.getAvis()).isEqualTo(EAvis.FAVORABLE);
-        verify(auditService).tracer(eq("RESULTATS_UPLOADES"), eq("DemandeAccreditation"), eq(1L), eq("avis=FAVORABLE"));
+        verify(auditService).tracer("RESULTATS_UPLOADES", "DemandeAccreditation", 1L, "avis=FAVORABLE");
         ArgumentCaptor<HistoriqueStatutDemande> captor = ArgumentCaptor.forClass(HistoriqueStatutDemande.class);
         verify(historiqueStatutDemandeRepository).save(captor.capture());
         assertThat(captor.getValue().getCommentaire()).isEqualTo("avis=FAVORABLE");
@@ -187,9 +185,9 @@ class DemandeWorkflowServiceResultatsTest extends DemandeWorkflowServiceTestBase
         List<Map<String, Object>> resultat = service.obtenirChampsDynamiques(1L);
 
         assertThat(resultat).hasSize(1);
-        assertThat(resultat.get(0).get("valeur")).isEqualTo("Jean Dupont");
-        assertThat(resultat.get(0).get("intitule")).isEqualTo("Nom du responsable");
-        assertThat(resultat.get(0).get("obligatoire")).isEqualTo(true);
+        assertThat(resultat.get(0)).containsEntry("valeur", "Jean Dupont");
+        assertThat(resultat.get(0)).containsEntry("intitule", "Nom du responsable");
+        assertThat(resultat.get(0)).containsEntry("obligatoire", true);
     }
 
     @Test
@@ -216,8 +214,9 @@ class DemandeWorkflowServiceResultatsTest extends DemandeWorkflowServiceTestBase
     @Test
     void enregistrerChampsDynamiques_demandeInconnue_lanceIllegalArgumentException() {
         when(demandeRepository.findById(1L)).thenReturn(Optional.empty());
+        Map<String, String> champs = Map.of("1", "valeur");
 
-        assertThatThrownBy(() -> service.enregistrerChampsDynamiques(1L, Map.of("1", "valeur")))
+        assertThatThrownBy(() -> service.enregistrerChampsDynamiques(1L, champs))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 
@@ -226,8 +225,9 @@ class DemandeWorkflowServiceResultatsTest extends DemandeWorkflowServiceTestBase
         DemandeAccreditation d = demande(1L, EStatutDemande.BROUILLON);
         when(demandeRepository.findById(1L)).thenReturn(Optional.of(d));
         when(donneeDynamiqueTemplateRepository.findById(99L)).thenReturn(Optional.empty());
+        Map<String, String> champs = Map.of("99", "valeur");
 
-        assertThatThrownBy(() -> service.enregistrerChampsDynamiques(1L, Map.of("99", "valeur")))
+        assertThatThrownBy(() -> service.enregistrerChampsDynamiques(1L, champs))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 

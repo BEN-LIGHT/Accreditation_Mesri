@@ -42,7 +42,7 @@ class DomainExceptionHandlerTest {
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY);
         assertThat(response.getBody()).containsEntry("status", 422).containsEntry("message", "Criteres manquants");
-        assertThat(response.getBody().get("criteresManquants")).isEqualTo(List.of("Piece A", "Piece B"));
+        assertThat(response.getBody()).containsEntry("criteresManquants", List.of("Piece A", "Piece B"));
     }
 
     @Test

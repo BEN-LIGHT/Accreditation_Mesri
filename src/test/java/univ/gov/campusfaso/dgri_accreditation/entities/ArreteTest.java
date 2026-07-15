@@ -61,7 +61,7 @@ class ArreteTest {
         Arrete arrete2 = new Arrete();
         arrete2.setIdArrete(2L);
 
-        assertThat(arrete1.hashCode()).isEqualTo(arrete2.hashCode());
-        assertThat(arrete1.hashCode()).isEqualTo(Arrete.class.hashCode());
+        assertThat(arrete1).hasSameHashCodeAs(arrete2);
+        assertThat(arrete1).hasSameHashCodeAs(Arrete.class);
     }
 }

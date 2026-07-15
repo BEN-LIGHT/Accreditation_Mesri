@@ -14,7 +14,6 @@ import univ.gov.campusfaso.dgri_accreditation.dto.DemandeResumeDTO;
 import univ.gov.campusfaso.dgri_accreditation.dto.EtablissementDTO;
 import univ.gov.campusfaso.dgri_accreditation.dto.PromoteurDTO;
 import univ.gov.campusfaso.dgri_accreditation.dto.TypeDemandeDTO;
-import univ.gov.campusfaso.dgri_accreditation.entities.DemandeAccreditation;
 import univ.gov.campusfaso.dgri_accreditation.entities.RenouvellementDemande;
 import univ.gov.campusfaso.dgri_accreditation.enums.EAvis;
 import univ.gov.campusfaso.dgri_accreditation.enums.EStatutDemande;

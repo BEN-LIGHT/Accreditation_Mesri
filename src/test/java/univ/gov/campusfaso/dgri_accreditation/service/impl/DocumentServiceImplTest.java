@@ -467,9 +467,12 @@ class DocumentServiceImplTest {
     void saveDocument_extensionNonAutorisee_lanceFileNotSupportedException(@TempDir Path tempDir) {
         MultipartFile file = new MockMultipartFile("file", "rapport.pdf", "application/pdf", "contenu".getBytes());
         when(fileExtension.getFileExtension("rapport.pdf")).thenReturn("pdf");
+        DemandeAccreditationDTO objet = new DemandeAccreditationDTO();
+        MultipartFile[] fichiers = {file};
+        Map<String, String> metadata = new HashMap<>();
+        String dossier = tempDir.toString();
 
-        assertThatThrownBy(() -> documentService.saveDocument(
-                new DemandeAccreditationDTO(), new MultipartFile[]{file}, new HashMap<>(), tempDir.toString()))
+        assertThatThrownBy(() -> documentService.saveDocument(objet, fichiers, metadata, dossier))
                 .isInstanceOf(FileNotSupportedException.class);
     }
 
@@ -494,9 +497,10 @@ class DocumentServiceImplTest {
         when(mapper.map(objet, DemandeAccreditationDTO.class)).thenReturn(objet);
         when(typeDocumentRepository.findTypeDocumentByLibelleTypeDocument("Statuts"))
                 .thenThrow(new MappingException("boom"));
+        MultipartFile[] fichiers = {file};
+        String dossier = tempDir.toString();
 
-        assertThatThrownBy(() -> documentService.saveDocument(
-                objet, new MultipartFile[]{file}, metadata, tempDir.toString()))
+        assertThatThrownBy(() -> documentService.saveDocument(objet, fichiers, metadata, dossier))
                 .isInstanceOf(MappingException.class)
                 .hasMessageContaining("archive.zip");
     }

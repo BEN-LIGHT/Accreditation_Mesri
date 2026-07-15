@@ -6,7 +6,6 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.authentication.TestingAuthenticationToken;
@@ -31,7 +30,6 @@ import univ.gov.campusfaso.dgri_accreditation.entities.SessionAccreditation;
 import univ.gov.campusfaso.dgri_accreditation.entities.TypeDemande;
 import univ.gov.campusfaso.dgri_accreditation.entities.User;
 import univ.gov.campusfaso.dgri_accreditation.enums.EStatutDemande;
-import univ.gov.campusfaso.dgri_accreditation.enums.EStatutPaiement;
 import univ.gov.campusfaso.dgri_accreditation.exceptions.DtoNullException;
 import univ.gov.campusfaso.dgri_accreditation.exceptions.ResourceNotFoundException;
 import univ.gov.campusfaso.dgri_accreditation.repositories.AffectationDossierRepository;
@@ -391,16 +389,18 @@ class DemandeAccreditationServiceImplTest {
     @Test
     void update_demandeInexistante_lanceResourceNotFoundException() {
         when(demandeAccreditationRepository.existsById(1L)).thenReturn(false);
+        DemandeAccreditationDTO dto = new DemandeAccreditationDTO();
 
-        assertThatThrownBy(() -> service.update(1L, new DemandeAccreditationDTO()))
+        assertThatThrownBy(() -> service.update(1L, dto))
                 .isInstanceOf(ResourceNotFoundException.class);
     }
 
     @Test
     void update_idNull_lanceNullPointerException() {
         when(demandeAccreditationRepository.existsById(1L)).thenReturn(true);
+        DemandeAccreditationDTO dto = new DemandeAccreditationDTO();
 
-        assertThatThrownBy(() -> service.update(1L, new DemandeAccreditationDTO()))
+        assertThatThrownBy(() -> service.update(1L, dto))
                 .isInstanceOf(NullPointerException.class);
     }
 
@@ -518,8 +518,11 @@ class DemandeAccreditationServiceImplTest {
 
     @Test
     void createDemandeAccreditation_dtoNull_lanceDtoNullException() {
-        assertThatThrownBy(() -> service.createDemandeAccreditation(null, new org.springframework.web.multipart.MultipartFile[0],
-                java.util.Map.of(), org.mockito.Mockito.mock(HttpServletRequest.class)))
+        org.springframework.web.multipart.MultipartFile[] fichiers = new org.springframework.web.multipart.MultipartFile[0];
+        java.util.Map<String, String> metadata = java.util.Map.of();
+        HttpServletRequest request = org.mockito.Mockito.mock(HttpServletRequest.class);
+
+        assertThatThrownBy(() -> service.createDemandeAccreditation(null, fichiers, metadata, request))
                 .isInstanceOf(DtoNullException.class);
     }
 

@@ -113,7 +113,9 @@ class SessionAccreditationServiceImplTest {
 
     @Test
     void create_missingAnnee_throwsIllegalArgumentException() {
-        assertThatThrownBy(() -> sessionAccreditationService.create(new SessionAccreditationDTO()))
+        SessionAccreditationDTO dto = new SessionAccreditationDTO();
+
+        assertThatThrownBy(() -> sessionAccreditationService.create(dto))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("année");
     }
@@ -222,8 +224,9 @@ class SessionAccreditationServiceImplTest {
     @Test
     void update_unknownId_throwsResourceNotFoundException() {
         when(sessionAccreditationRepository.findById(1L)).thenReturn(Optional.empty());
+        SessionAccreditationDTO dto = new SessionAccreditationDTO();
 
-        assertThatThrownBy(() -> sessionAccreditationService.update(1L, new SessionAccreditationDTO()))
+        assertThatThrownBy(() -> sessionAccreditationService.update(1L, dto))
                 .isInstanceOf(ResourceNotFoundException.class);
     }
 

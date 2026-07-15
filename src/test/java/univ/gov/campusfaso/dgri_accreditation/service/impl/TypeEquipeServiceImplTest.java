@@ -106,7 +106,9 @@ class TypeEquipeServiceImplTest {
 
     @Test
     void create_missingTypeEtablissement_throwsIllegalArgumentException() {
-        assertThatThrownBy(() -> typeEquipeService.create(new TypeEquipeDTO()))
+        TypeEquipeDTO dto = new TypeEquipeDTO();
+
+        assertThatThrownBy(() -> typeEquipeService.create(dto))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("type d'établissement");
     }

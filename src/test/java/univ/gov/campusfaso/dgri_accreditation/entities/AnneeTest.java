@@ -61,7 +61,7 @@ class AnneeTest {
         Annee annee2 = new Annee();
         annee2.setIdAnnee(2L);
 
-        assertThat(annee1.hashCode()).isEqualTo(annee2.hashCode());
-        assertThat(annee1.hashCode()).isEqualTo(Annee.class.hashCode());
+        assertThat(annee1).hasSameHashCodeAs(annee2);
+        assertThat(annee1).hasSameHashCodeAs(Annee.class);
     }
 }

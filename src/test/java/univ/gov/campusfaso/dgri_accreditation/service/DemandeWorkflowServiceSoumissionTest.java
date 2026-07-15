@@ -72,7 +72,7 @@ class DemandeWorkflowServiceSoumissionTest extends DemandeWorkflowServiceTestBas
 
         assertThat(resultat.getStatutDemande()).isEqualTo(EStatutDemande.SOUMISE);
         assertThat(resultat.getDateSoumission()).isNotNull();
-        verify(auditService).tracer(eq("DEMANDE_SOUMISE"), eq("DemandeAccreditation"), eq(1L), eq(null));
+        verify(auditService).tracer("DEMANDE_SOUMISE", "DemandeAccreditation", 1L, null);
         ArgumentCaptor<HistoriqueStatutDemande> captor = ArgumentCaptor.forClass(HistoriqueStatutDemande.class);
         verify(historiqueStatutDemandeRepository).save(captor.capture());
         assertThat(captor.getValue().getAncienStatut()).isEqualTo(EStatutDemande.BROUILLON);
@@ -182,7 +182,7 @@ class DemandeWorkflowServiceSoumissionTest extends DemandeWorkflowServiceTestBas
         DemandeAccreditation resultat = service.prendreEnInstruction(1L);
 
         assertThat(resultat.getStatutDemande()).isEqualTo(EStatutDemande.EN_INSTRUCTION);
-        verify(auditService).tracer(eq("DEMANDE_EN_INSTRUCTION"), eq("DemandeAccreditation"), eq(1L), eq(null));
+        verify(auditService).tracer("DEMANDE_EN_INSTRUCTION", "DemandeAccreditation", 1L, null);
         verify(emailService).sendEmail(eq("p@bf.bf"), anyString(), anyString());
     }
 

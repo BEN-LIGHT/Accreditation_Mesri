@@ -61,7 +61,7 @@ class DocumentTest {
         Document document2 = new Document();
         document2.setIdDocument(2L);
 
-        assertThat(document1.hashCode()).isEqualTo(document2.hashCode());
-        assertThat(document1.hashCode()).isEqualTo(Document.class.hashCode());
+        assertThat(document1).hasSameHashCodeAs(document2);
+        assertThat(document1).hasSameHashCodeAs(Document.class);
     }
 }

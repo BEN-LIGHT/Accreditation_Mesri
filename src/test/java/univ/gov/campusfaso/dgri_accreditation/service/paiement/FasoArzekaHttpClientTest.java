@@ -141,7 +141,7 @@ class FasoArzekaHttpClientTest {
         ArgumentCaptor<HttpEntity> captor = ArgumentCaptor.forClass(HttpEntity.class);
         org.mockito.Mockito.verify(restTemplate).exchange(anyString(), eq(HttpMethod.POST), captor.capture(), any(ParameterizedTypeReference.class));
         Map<String, Object> corps = (Map<String, Object>) captor.getValue().getBody();
-        assertThat(corps.get("channel")).isEqualTo("mobile_money");
+        assertThat(corps).containsEntry("channel", "mobile_money");
     }
 
     @SuppressWarnings("unchecked")
@@ -154,7 +154,7 @@ class FasoArzekaHttpClientTest {
         ArgumentCaptor<HttpEntity> captor = ArgumentCaptor.forClass(HttpEntity.class);
         org.mockito.Mockito.verify(restTemplate).exchange(anyString(), eq(HttpMethod.POST), captor.capture(), any(ParameterizedTypeReference.class));
         Map<String, Object> corps = (Map<String, Object>) captor.getValue().getBody();
-        assertThat(corps.get("channel")).isEqualTo("card");
+        assertThat(corps).containsEntry("channel", "card");
     }
 
     // ------------------------------------------------------------------

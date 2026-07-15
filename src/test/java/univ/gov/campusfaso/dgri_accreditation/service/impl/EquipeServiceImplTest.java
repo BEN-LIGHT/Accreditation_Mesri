@@ -119,7 +119,9 @@ class EquipeServiceImplTest {
 
     @Test
     void create_missingTypeEquipe_throwsIllegalArgumentException() {
-        assertThatThrownBy(() -> equipeService.create(new EquipeDTO()))
+        EquipeDTO dto = new EquipeDTO();
+
+        assertThatThrownBy(() -> equipeService.create(dto))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("type d'équipe");
     }

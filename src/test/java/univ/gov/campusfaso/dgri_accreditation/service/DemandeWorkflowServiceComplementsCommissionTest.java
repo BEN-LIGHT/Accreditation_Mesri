@@ -69,7 +69,7 @@ class DemandeWorkflowServiceComplementsCommissionTest extends DemandeWorkflowSer
 
         assertThat(resultat.getStatutDemande()).isEqualTo(EStatutDemande.COMPLEMENTS_REQUIS);
         assertThat(resultat.getMotifComplements()).isEqualTo("Piece manquante");
-        verify(auditService).tracer(eq("DEMANDE_COMPLEMENTS_REQUIS"), eq("DemandeAccreditation"), eq(1L), eq("Piece manquante"));
+        verify(auditService).tracer("DEMANDE_COMPLEMENTS_REQUIS", "DemandeAccreditation", 1L, "Piece manquante");
         verify(emailService).sendEmail(eq("p@bf.bf"), anyString(), anyString());
         ArgumentCaptor<HistoriqueStatutDemande> captor = ArgumentCaptor.forClass(HistoriqueStatutDemande.class);
         verify(historiqueStatutDemandeRepository).save(captor.capture());
@@ -106,7 +106,7 @@ class DemandeWorkflowServiceComplementsCommissionTest extends DemandeWorkflowSer
 
         assertThat(resultat.getStatutDemande()).isEqualTo(EStatutDemande.EN_INSTRUCTION);
         assertThat(resultat.getMotifComplements()).isNull();
-        verify(auditService).tracer(eq("COMPLEMENTS_SOUMIS"), eq("DemandeAccreditation"), eq(1L), eq(null));
+        verify(auditService).tracer("COMPLEMENTS_SOUMIS", "DemandeAccreditation", 1L, null);
         verify(emailService).sendEmail(eq("agents-dgri@mesri.gov.bf"), anyString(), anyString());
     }
 
