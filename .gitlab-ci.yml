@@ -68,10 +68,11 @@ package_job:
   <<: *default_maven
   script:
     - mvn -B package -DskipTests
-  artifacts:
-    paths:
-      - target/*.jar
-    expire_in: 1 hour
+  # PAS d'upload du fat-jar en artifact : il depasse la taille max d'artifact de
+  # l'instance GitLab (echec "413 Request Entity Too Large / FATAL: too large") ET
+  # il n'est consomme par aucun job -> deploy_prod reconstruit le jar lui-meme via
+  # le Dockerfile multi-stage (RUN mvn package dans l'etage build). Ce job ne sert
+  # donc qu'a valider que `mvn package` reussit.
   rules:
     - if: '$CI_COMMIT_BRANCH == "main"'
 
