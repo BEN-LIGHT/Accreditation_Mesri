@@ -30,7 +30,7 @@
         <dependency>
             <groupId>org.apache.tika</groupId>
             <artifactId>tika-core</artifactId>
-            <version>1.28</version> <!-- Mettez à jour la version si nécessaire -->
+            <version>3.2.2</version> <!-- Mettez à jour la version si nécessaire -->
         </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>
